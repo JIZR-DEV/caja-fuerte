@@ -1,12 +1,13 @@
 /**
  * Caja Fuerte - IndexedDB Storage Layer
- * Stores encrypted url/title plus display metadata (cipher, tags, timestamps).
- * Records use numeric autoIncrement ids. Search/filtering happens in the
- * index/UI layer over decrypted plaintext - this layer does not filter.
+ * Stores encrypted url/title/body/username/tags plus display metadata
+ * (type, cipher, timestamps). Records use numeric autoIncrement ids.
+ * Search/filtering happens in the index/UI layer over decrypted plaintext -
+ * this layer does not filter.
  */
 
 const DB_NAME = 'CajaFuerteDB';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE_NAME = 'links';
 
 let dbInstance = null;
@@ -80,25 +81,59 @@ async function openDatabase() {
           cursor.continue();
         };
       }
+
+      // v2 -> v3: multi-type vault. Every legacy record becomes type='link';
+      // the new encrypted fields default to null. The legacy plaintext `tags`
+      // field (never exposed in the UI, always empty) is dropped - v3 tags
+      // live encrypted in `encryptedTags`. `type` stays PLAINTEXT by design
+      // (like the policy flags) so the UI can filter/count without decrypting.
+      if (oldVersion < 3) {
+        const v3Cursor = store.openCursor();
+        v3Cursor.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (!cursor) {
+            return;
+          }
+          const record = cursor.value;
+          let changed = false;
+          if (record.type === undefined) { record.type = 'link'; changed = true; }
+          if (record.encryptedBody === undefined) { record.encryptedBody = null; changed = true; }
+          if (record.encryptedUsername === undefined) { record.encryptedUsername = null; changed = true; }
+          if (record.encryptedTags === undefined) { record.encryptedTags = null; changed = true; }
+          if ('tags' in record) { delete record.tags; changed = true; }
+          if (changed) {
+            cursor.update(record);
+          }
+          cursor.continue();
+        };
+      }
     };
   });
 }
 
 /**
- * Add a new link to the vault.
- * Caller (vault/index.js) supplies AES ciphertext for url/title and the
- * plaintext display metadata (cipher, tags). Returns the numeric autoIncrement
- * id so index.js can build the full decrypted record without a refetch.
- * @param {Object} linkData - { encryptedUrl, encryptedTitle, cipher, tags,
+ * Add a new entry (link/note/password) to the vault.
+ * Caller (vault/index.js) supplies AES ciphertext for the content fields and
+ * the plaintext display metadata (type, cipher). Returns the numeric
+ * autoIncrement id so index.js can build the full decrypted record without a
+ * refetch.
+ * @param {Object} linkData - { type, encryptedUrl, encryptedTitle,
+ *   encryptedBody, encryptedUsername, encryptedTags, cipher,
  *   slot, expiresAt, maxOpens, openCount, unlockAt }
- * @returns {Promise<number>} - The numeric ID of the newly created link
+ * @returns {Promise<number>} - The numeric ID of the newly created entry
  */
 async function addLink(linkData) {
   if (!linkData || typeof linkData !== 'object') {
     throw new Error('Invalid link data: must be an object');
   }
 
-  if (!linkData.encryptedUrl) {
+  const type = linkData.type === 'note' || linkData.type === 'password'
+    ? linkData.type
+    : 'link';
+
+  // Links must carry a URL; notes/passwords carry their content in
+  // encryptedBody (semantic validation happens in index.js).
+  if (type === 'link' && !linkData.encryptedUrl) {
     throw new Error('encryptedUrl is required');
   }
 
@@ -110,10 +145,13 @@ async function addLink(linkData) {
 
     const now = Date.now();
     const entry = {
-      encryptedUrl: linkData.encryptedUrl,
+      type,
+      encryptedUrl: linkData.encryptedUrl || null,
       encryptedTitle: linkData.encryptedTitle || '',
+      encryptedBody: linkData.encryptedBody || null,
+      encryptedUsername: linkData.encryptedUsername || null,
+      encryptedTags: linkData.encryptedTags || null,
       cipher: linkData.cipher || 'none',
-      tags: linkData.tags || [],
       slot: linkData.slot === 'decoy' ? 'decoy' : 'real',
       expiresAt: linkData.expiresAt != null ? linkData.expiresAt : null,
       maxOpens: linkData.maxOpens != null ? linkData.maxOpens : null,
