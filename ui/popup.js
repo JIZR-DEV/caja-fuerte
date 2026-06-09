@@ -21,6 +21,7 @@ import {
   readForm,
   fillForm
 } from './entryform.js';
+import { attachStrengthMeter } from './strength.js';
 
 // ===================================
 // State (single source of truth)
@@ -159,9 +160,66 @@ function init() {
     // The expand button is pointless once we're already a full tab.
     if (expandBtn) expandBtn.style.display = 'none';
   }
+  initTheme();
   applyI18n();
   setupEventListeners();
   loadVaultState();
+}
+
+// ===================================
+// Theme (auto / light / dark)
+// ===================================
+// The preference is a non-sensitive UI setting stored in chrome.storage.local.
+// MV3's CSP forbids inline scripts, so the attribute is set here at startup
+// (a brief flash of the default dark theme on a light-themed OS is accepted).
+
+const THEME_KEY = 'themePref';
+const THEMES = ['auto', 'light', 'dark'];
+let themePref = 'auto';
+
+function applyTheme(pref) {
+  themePref = THEMES.includes(pref) ? pref : 'auto';
+  if (themePref === 'auto') {
+    document.documentElement.removeAttribute('data-theme');
+  } else {
+    document.documentElement.setAttribute('data-theme', themePref);
+  }
+  updateThemeMenuLabel();
+}
+
+function themeLabel() {
+  const names = {
+    auto: t('themeAuto', 'Theme: auto'),
+    light: t('themeLight', 'Theme: light'),
+    dark: t('themeDark', 'Theme: dark')
+  };
+  return names[themePref] || names.auto;
+}
+
+function updateThemeMenuLabel() {
+  const label = document.getElementById('theme-menu-label');
+  if (label) label.textContent = themeLabel();
+}
+
+function initTheme() {
+  try {
+    chrome.storage.local.get(THEME_KEY, (result) => {
+      applyTheme(result && result[THEME_KEY]);
+    });
+  } catch {
+    applyTheme('auto');
+  }
+}
+
+function cycleTheme() {
+  const next = THEMES[(THEMES.indexOf(themePref) + 1) % THEMES.length];
+  applyTheme(next);
+  try {
+    chrome.storage.local.set({ [THEME_KEY]: next });
+  } catch {
+    // Preference simply won't persist.
+  }
+  showToast(themeLabel(), 'info');
 }
 
 function setupEventListeners() {
@@ -415,6 +473,8 @@ function handleHeaderMenuClick(e) {
     openImportBackupModal();
   } else if (which === 'decoy') {
     openDecoyModal();
+  } else if (which === 'theme') {
+    cycleTheme();
   } else if (which === 'help') {
     helpModal.classList.remove('hidden');
   } else if (which === 'donate') {
@@ -1535,6 +1595,8 @@ function collectDecoyLinks() {
 function openDecoyModal() {
   decoyForm.reset();
   clearDecoyError();
+  // Live strength feedback on the decoy password (idempotent).
+  attachStrengthMeter(decoyNewInput);
   // Start with two empty rows so the option is visible and inviting.
   decoyLinksContainer.replaceChildren();
   addDecoyRow();

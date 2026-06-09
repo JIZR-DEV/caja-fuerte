@@ -4,6 +4,7 @@
 // createElement/textContent. Imports t() from i18n.js for all strings.
 
 import { t } from "./i18n.js";
+import { attachStrengthMeter } from "./strength.js";
 
 // state.setupComplete is derived from whether the real vault slot exists.
 export function needsOnboarding(state) {
@@ -398,6 +399,8 @@ export async function startOnboarding({ onComplete }) {
     const pw = field("obMasterPlaceholder", "Master password", "obMasterPlaceholder", "Master password");
     const cf = field("obMasterConfirm", "Confirm password", "obMasterConfirm", "Confirm password");
     body.appendChild(pw.wrap);
+    // Live strength feedback (informative only - the 8-char minimum still rules).
+    attachStrengthMeter(pw.input);
     body.appendChild(cf.wrap);
     const err = el("div", "cf-ob-error", "");
     body.appendChild(err);

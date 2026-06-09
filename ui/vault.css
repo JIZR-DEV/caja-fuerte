@@ -3,7 +3,7 @@
    =================================== */
 
 :root {
-  /* Colors - Vault Dark Theme */
+  /* Colors - Vault Dark Theme (default; also forced by [data-theme="dark"]) */
   --bg-primary: #0d1117;
   --bg-secondary: #161b22;
   --bg-tertiary: #21262d;
@@ -13,12 +13,51 @@
   --text-muted: #6e7681;
   --accent: #58a6ff;
   --accent-hover: #79b8ff;
+  --accent-contrast: #0d1117;
   --border: #30363d;
   --success: #3fb950;
   --warning: #d29922;
   --danger: #f85149;
   --radius: 8px;
   --transition: 0.2s ease;
+}
+
+/* Light palette, applied when the user picks "light"... */
+html[data-theme="light"] {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f6f8fa;
+  --bg-tertiary: #eaeef2;
+  --bg-hover: #d8dee4;
+  --text-primary: #1f2328;
+  --text-secondary: #59636e;
+  --text-muted: #818b98;
+  --accent: #0969da;
+  --accent-hover: #0a5cc2;
+  --accent-contrast: #ffffff;
+  --border: #d1d9e0;
+  --success: #1a7f37;
+  --warning: #9a6700;
+  --danger: #d1242f;
+}
+
+/* ...or when the theme is "auto" (no explicit choice) and the OS is light. */
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]):not([data-theme="light"]) {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f6f8fa;
+    --bg-tertiary: #eaeef2;
+    --bg-hover: #d8dee4;
+    --text-primary: #1f2328;
+    --text-secondary: #59636e;
+    --text-muted: #818b98;
+    --accent: #0969da;
+    --accent-hover: #0a5cc2;
+    --accent-contrast: #ffffff;
+    --border: #d1d9e0;
+    --success: #1a7f37;
+    --warning: #9a6700;
+    --danger: #d1242f;
+  }
 }
 
 * {
@@ -1237,7 +1276,7 @@ body.tab-view .popup-container {
 .type-chip.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #0d1117;
+  color: var(--accent-contrast);
 }
 
 /* Tag filter chips (derived from decrypted entries) */
@@ -1296,7 +1335,7 @@ body.tab-view .popup-container {
 
 .type-option.active {
   background: var(--accent);
-  color: #0d1117;
+  color: var(--accent-contrast);
 }
 
 .type-option:disabled {
@@ -1305,7 +1344,7 @@ body.tab-view .popup-container {
 }
 
 .type-option:disabled:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
-.type-option.active:disabled { background: var(--accent); color: #0d1117; opacity: 0.8; }
+.type-option.active:disabled { background: var(--accent); color: var(--accent-contrast); opacity: 0.8; }
 
 /* Secret field row: input + reveal + generate buttons */
 .secret-row {
@@ -1337,3 +1376,37 @@ body.tab-view .popup-container {
 
 /* Context-menu items hidden for non-applicable entry types */
 .context-item.hidden { display: none; }
+
+/* Password strength meter (informative only) */
+.strength-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.strength-bar {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+}
+
+.strength-bar span {
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+  background: var(--bg-hover);
+  transition: var(--transition);
+}
+
+.strength-meter[data-score="1"] .strength-bar span:nth-child(-n+1) { background: var(--danger); }
+.strength-meter[data-score="2"] .strength-bar span:nth-child(-n+2) { background: var(--warning); }
+.strength-meter[data-score="3"] .strength-bar span:nth-child(-n+3) { background: var(--accent); }
+.strength-meter[data-score="4"] .strength-bar span:nth-child(-n+4) { background: var(--success); }
+
+.strength-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  min-width: 64px;
+  text-align: right;
+}
