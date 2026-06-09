@@ -1,17 +1,19 @@
 /**
  * Caja Fuerte - Background Service Worker
- * Implements the popup <-> service worker message protocol (contract Section 5).
- * Actions (EXACT set): getState, unlock, lock, getLinks, addLink, updateLink,
- * deleteLink, openLink, setDecoyPassword.
+ * Implements the popup <-> service worker message protocol.
+ * Actions: getState, unlock, lock, getEntries, addEntry, updateEntry,
+ * deleteLink, openLink, setDecoyPassword, exportVault, importVault,
+ * setAutoLockTimeout. The pre-v3 names getLinks/addLink/updateLink are kept
+ * as aliases of the same handlers.
  */
 
 import {
   initVault,
   unlockVault,
   lockVault,
-  getLinks,
-  addLink,
-  updateLink,
+  getEntries,
+  addEntry,
+  updateEntry,
   deleteLink,
   openLink,
   getState,
@@ -51,9 +53,17 @@ async function handleMessage(message) {
       const state = getState();
       const isUnlocked = !!state.isUnlocked;
       const setupComplete = !!state.setupComplete;
-      const links = isUnlocked ? await getLinks() : [];
+      const entries = isUnlocked ? await getEntries() : [];
       // autoLockTimeout lets the popup enforce the inactivity lock while open.
-      return { success: true, isUnlocked, setupComplete, links, autoLockTimeout: state.autoLockTimeout };
+      // `links` is the pre-v3 alias of `entries` (same array).
+      return {
+        success: true,
+        isUnlocked,
+        setupComplete,
+        entries,
+        links: entries,
+        autoLockTimeout: state.autoLockTimeout
+      };
     }
 
     case 'setAutoLockTimeout': {
@@ -67,8 +77,8 @@ async function handleMessage(message) {
 
     case 'unlock': {
       try {
-        const links = await unlockVault(message.password);
-        return { success: true, links };
+        const entries = await unlockVault(message.password);
+        return { success: true, entries, links: entries };
       } catch (error) {
         return { success: false, error: error.message };
       }
@@ -78,19 +88,22 @@ async function handleMessage(message) {
       lockVault();
       return { success: true };
 
+    case 'getEntries':
     case 'getLinks': {
-      const links = await getLinks(message.query);
-      return { success: true, links };
+      const entries = await getEntries(message.query);
+      return { success: true, entries, links: entries };
     }
 
+    case 'addEntry':
     case 'addLink': {
-      const link = await addLink(message.link);
-      return { success: true, link };
+      const entry = await addEntry(message.entry || message.link);
+      return { success: true, entry, link: entry };
     }
 
+    case 'updateEntry':
     case 'updateLink': {
-      const link = await updateLink(message.id, message.updates);
-      return { success: true, link };
+      const entry = await updateEntry(message.id, message.updates);
+      return { success: true, entry, link: entry };
     }
 
     case 'deleteLink':

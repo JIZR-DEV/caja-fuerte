@@ -18,7 +18,7 @@ const CHECK_KEY = 'vaultCheck';
 const SALT_DECOY_KEY = 'vaultSaltDecoy';
 const CHECK_DECOY_KEY = 'vaultCheckDecoy';
 const SCHEMA_VERSION_KEY = 'vaultSchemaVersion';
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 // Sentinel plaintext used to verify the master password without storing a hash.
 // Shared by both slots: safe because each slot has an independent key + random
@@ -73,17 +73,38 @@ function base64ToUint8Array(base64) {
  * @returns {Promise<Object>} Full decrypted record with policy metadata
  */
 async function decryptRecord(record, key) {
-  const url = await decrypt(record.encryptedUrl, key);
+  const url = record.encryptedUrl ? await decrypt(record.encryptedUrl, key) : '';
   const title = record.encryptedTitle
     ? await decrypt(record.encryptedTitle, key)
     : '';
+  const body = record.encryptedBody ? await decrypt(record.encryptedBody, key) : '';
+  const username = record.encryptedUsername
+    ? await decrypt(record.encryptedUsername, key)
+    : '';
+
+  // Tags are stored as one encrypted JSON array (they describe content, so
+  // they are never plaintext on disk). A corrupt/legacy value decodes to [].
+  let tags = [];
+  if (record.encryptedTags) {
+    try {
+      const parsed = JSON.parse(await decrypt(record.encryptedTags, key));
+      if (Array.isArray(parsed)) {
+        tags = parsed.filter((t) => typeof t === 'string' && t.trim()).map((t) => t.trim());
+      }
+    } catch (_e) {
+      tags = [];
+    }
+  }
 
   return {
     id: record.id,
+    type: record.type === 'note' || record.type === 'password' ? record.type : 'link',
     url,
     title,
+    body,
+    username,
     cipher: record.cipher || 'none',
-    tags: record.tags || [],
+    tags,
     expiresAt: record.expiresAt != null ? record.expiresAt : null,
     maxOpens: record.maxOpens != null ? record.maxOpens : null,
     openCount: typeof record.openCount === 'number' ? record.openCount : 0,
@@ -102,10 +123,11 @@ async function decryptRecord(record, key) {
 function lockedStub(record) {
   return {
     id: record.id,
+    type: record.type === 'note' || record.type === 'password' ? record.type : 'link',
     locked: true,
     unlockAt: record.unlockAt,
     cipher: record.cipher || 'none',
-    tags: record.tags || [],
+    tags: [],
     createdAt: record.createdAt,
     updatedAt: record.updatedAt
   };
@@ -133,10 +155,13 @@ async function seedDecoyLinks(decoyKey, links = DECOY_SEED_LINKS) {
     const encryptedUrl = await encrypt(seed.url, decoyKey);
     const encryptedTitle = await encrypt(seed.title, decoyKey);
     await storage.addLink({
+      type: 'link',
       encryptedUrl,
       encryptedTitle,
+      encryptedBody: null,
+      encryptedUsername: null,
+      encryptedTags: null,
       cipher: 'none',
-      tags: [],
       slot: 'decoy',
       expiresAt: null,
       maxOpens: null,
@@ -232,7 +257,7 @@ async function unlockVault(password) {
 
     session.setSessionKey(keyReal, 'real');
     session.recordActivity();
-    return getLinks();
+    return getEntries();
   }
 
   // --- Existing vault: trial REAL, then DECOY. ---
@@ -282,7 +307,7 @@ async function unlockVault(password) {
   session.recordActivity();
 
   // Return the swept + decrypted links for the active slot.
-  return getLinks();
+  return getEntries();
 }
 
 /**
@@ -311,6 +336,68 @@ function assertAllowedUrl(url) {
   }
 }
 
+/**
+ * Normalize an entry type. Anything unknown collapses to 'link' so legacy
+ * callers keep working.
+ * @param {string} type
+ * @returns {'link'|'note'|'password'}
+ */
+function normalizeType(type) {
+  return type === 'note' || type === 'password' ? type : 'link';
+}
+
+/**
+ * Normalize a tags value to a clean string array (trimmed, non-empty, deduped,
+ * max 20 tags / 40 chars each to keep ciphertext bounded).
+ * @param {*} tags
+ * @returns {string[]}
+ */
+function normalizeTags(tags) {
+  if (!Array.isArray(tags)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const t of tags) {
+    if (typeof t !== 'string') continue;
+    const tag = t.trim().slice(0, 40);
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+    if (out.length >= 20) break;
+  }
+  return out;
+}
+
+/**
+ * Per-type semantic validation. Throws on invalid input.
+ * - link: http(s) URL required.
+ * - note: a non-empty title or body required; never has a URL.
+ * - password: non-empty title and secret (body) required; site URL optional
+ *   (validated when present).
+ * @param {'link'|'note'|'password'} type
+ * @param {{url?:string, title?:string, body?:string}} data
+ */
+function validateEntry(type, data) {
+  const url = typeof data.url === 'string' ? data.url.trim() : '';
+  const title = typeof data.title === 'string' ? data.title.trim() : '';
+  const body = typeof data.body === 'string' ? data.body : '';
+
+  if (type === 'link') {
+    if (!url) throw new Error('URL is required');
+    assertAllowedUrl(url);
+    return;
+  }
+  if (type === 'note') {
+    if (!title && !body.trim()) throw new Error('Note needs a title or content');
+    return;
+  }
+  // password
+  if (!title) throw new Error('Title is required');
+  if (!body) throw new Error('Secret is required');
+  if (url) assertAllowedUrl(url);
+}
+
 // Slot isolation: fetch a record by id and reject it unless it belongs to the
 // active session slot. Both slots share one autoIncrement id space, so without
 // this guard a decoy (duress) session could delete/mutate real-slot records by
@@ -331,43 +418,60 @@ async function requireActiveSlotRecord(id) {
 }
 
 /**
- * Add a new link to the vault.
- * @param {Object} linkData - { url, title, cipher, expiresAt?, maxOpens?, unlockAt? }
+ * Add a new entry (link, note or password) to the vault.
+ * @param {Object} entryData - { type?, url?, title?, body?, username?, tags?,
+ *   cipher?, expiresAt?, maxOpens?, unlockAt? }. type defaults to 'link'.
  * @returns {Promise<Object>} The full decrypted record (with numeric id)
  */
-async function addLink(linkData) {
+async function addEntry(entryData) {
   if (!session.isUnlocked()) {
     throw new Error('Vault is locked');
   }
 
-  if (!linkData || !linkData.url) {
+  if (!entryData || typeof entryData !== 'object') {
     throw new Error('URL is required');
   }
 
-  assertAllowedUrl(linkData.url);
+  const type = normalizeType(entryData.type);
+  validateEntry(type, entryData);
 
   const key = session.getSessionKey();
   if (!key) {
     throw new Error('Session key not available');
   }
 
-  const title = typeof linkData.title === 'string' ? linkData.title : '';
+  const url = typeof entryData.url === 'string' ? entryData.url.trim() : '';
+  const title = typeof entryData.title === 'string' ? entryData.title : '';
+  const body = typeof entryData.body === 'string' ? entryData.body : '';
+  const tags = normalizeTags(entryData.tags);
+  const username = typeof entryData.username === 'string' ? entryData.username.trim() : '';
 
-  const encryptedUrl = await encrypt(linkData.url, key);
+  // Notes never carry a URL; passwords may carry an optional site URL.
+  const storeUrl = type === 'note' ? '' : url;
+
+  const encryptedUrl = storeUrl ? await encrypt(storeUrl, key) : null;
   const encryptedTitle = await encrypt(title, key);
+  const encryptedBody = type !== 'link' && body ? await encrypt(body, key) : null;
+  const encryptedUsername = type === 'password' && username
+    ? await encrypt(username, key)
+    : null;
+  const encryptedTags = tags.length ? await encrypt(JSON.stringify(tags), key) : null;
 
   const id = await storage.addLink({
+    type,
     encryptedUrl,
     encryptedTitle,
-    cipher: linkData.cipher || 'none',
-    tags: linkData.tags || [],
+    encryptedBody,
+    encryptedUsername,
+    encryptedTags,
+    cipher: type === 'link' ? (entryData.cipher || 'none') : 'none',
     // Stamp the active slot so per-slot partition/sweep works without decrypting.
     slot: session.getActiveSlot() || 'real',
     // New policy fields default to null/0 when absent (back-compatible).
-    expiresAt: linkData.expiresAt != null ? linkData.expiresAt : null,
-    maxOpens: linkData.maxOpens != null ? linkData.maxOpens : null,
+    expiresAt: entryData.expiresAt != null ? entryData.expiresAt : null,
+    maxOpens: entryData.maxOpens != null ? entryData.maxOpens : null,
     openCount: 0,
-    unlockAt: linkData.unlockAt != null ? linkData.unlockAt : null
+    unlockAt: entryData.unlockAt != null ? entryData.unlockAt : null
   });
 
   session.recordActivity();
@@ -384,11 +488,13 @@ async function addLink(linkData) {
 }
 
 /**
- * Get all links, or those matching a query (matched against decrypted fields).
+ * Get all entries, or those matching a query (matched against decrypted
+ * fields). A password's secret is NEVER matched, so typing in the search box
+ * cannot confirm prefixes of a stored secret.
  * @param {string} [query] - Optional search query
  * @returns {Promise<Array>} Full decrypted records
  */
-async function getLinks(query = null) {
+async function getEntries(query = null) {
   if (!session.isUnlocked()) {
     throw new Error('Vault is locked');
   }
@@ -435,14 +541,23 @@ async function getLinks(query = null) {
     if (q) {
       // Query filter runs AFTER the sweep, over decrypted fields only. Locked
       // stubs have no url/title so they never match a non-empty query.
-      return results.filter((link) => {
-        if (link.locked) {
+      return results.filter((entry) => {
+        if (entry.locked) {
           return false;
         }
-        const url = (link.url || '').toLowerCase();
-        const title = (link.title || '').toLowerCase();
-        const tags = (link.tags || []).join(' ').toLowerCase();
-        return url.includes(q) || title.includes(q) || tags.includes(q);
+        const url = (entry.url || '').toLowerCase();
+        const title = (entry.title || '').toLowerCase();
+        const tags = (entry.tags || []).join(' ').toLowerCase();
+        const username = (entry.username || '').toLowerCase();
+        // Note bodies are searchable; a password's secret never is.
+        const body = entry.type === 'note' ? (entry.body || '').toLowerCase() : '';
+        return (
+          url.includes(q) ||
+          title.includes(q) ||
+          tags.includes(q) ||
+          username.includes(q) ||
+          body.includes(q)
+        );
       });
     }
   }
@@ -451,12 +566,13 @@ async function getLinks(query = null) {
 }
 
 /**
- * Update a link in the vault.
- * @param {number} id - Numeric link id
- * @param {Object} updates - { url?, title?, cipher?, expiresAt?, maxOpens?, unlockAt? }
+ * Update an entry in the vault. The entry's type is immutable.
+ * @param {number} id - Numeric entry id
+ * @param {Object} updates - { url?, title?, body?, username?, tags?, cipher?,
+ *   expiresAt?, maxOpens?, unlockAt? }
  * @returns {Promise<Object>} The full updated decrypted record
  */
-async function updateLink(id, updates) {
+async function updateEntry(id, updates) {
   if (!session.isUnlocked()) {
     throw new Error('Vault is locked');
   }
@@ -475,25 +591,53 @@ async function updateLink(id, updates) {
   }
 
   // Slot isolation: never mutate a record that belongs to another slot.
-  await requireActiveSlotRecord(id);
+  const existing = await requireActiveSlotRecord(id);
+  const type = normalizeType(existing.type);
 
   const encryptedUpdates = {};
 
   if (typeof updates.url === 'string') {
-    assertAllowedUrl(updates.url);
-    encryptedUpdates.encryptedUrl = await encrypt(updates.url, key);
+    const url = updates.url.trim();
+    if (type === 'link') {
+      // A link's URL is mandatory and must stay http(s).
+      assertAllowedUrl(url);
+      encryptedUpdates.encryptedUrl = await encrypt(url, key);
+    } else if (type === 'password') {
+      // A password's site URL is optional; empty clears it.
+      if (url) assertAllowedUrl(url);
+      encryptedUpdates.encryptedUrl = url ? await encrypt(url, key) : null;
+    }
+    // Notes never carry a URL: ignore.
   }
 
   if (typeof updates.title === 'string') {
+    if (type === 'password' && !updates.title.trim()) {
+      throw new Error('Title is required');
+    }
     encryptedUpdates.encryptedTitle = await encrypt(updates.title, key);
   }
 
-  if (typeof updates.cipher === 'string') {
+  if (typeof updates.body === 'string' && type !== 'link') {
+    if (type === 'password' && !updates.body) {
+      throw new Error('Secret is required');
+    }
+    encryptedUpdates.encryptedBody = updates.body ? await encrypt(updates.body, key) : null;
+  }
+
+  if (typeof updates.username === 'string' && type === 'password') {
+    const username = updates.username.trim();
+    encryptedUpdates.encryptedUsername = username ? await encrypt(username, key) : null;
+  }
+
+  if (typeof updates.cipher === 'string' && type === 'link') {
     encryptedUpdates.cipher = updates.cipher;
   }
 
   if (Array.isArray(updates.tags)) {
-    encryptedUpdates.tags = updates.tags;
+    const tags = normalizeTags(updates.tags);
+    encryptedUpdates.encryptedTags = tags.length
+      ? await encrypt(JSON.stringify(tags), key)
+      : null;
   }
 
   // Plaintext policy fields (back-compatible: only applied when present).
@@ -570,6 +714,11 @@ async function openLink(id) {
   // destroy a real-slot record.
   const record = await requireActiveSlotRecord(id);
 
+  // Only links can be opened in a tab; notes/passwords are copy-only.
+  if (normalizeType(record.type) !== 'link') {
+    throw new Error('Not a link');
+  }
+
   const now = Date.now();
 
   // Already expired or over budget: hard-delete and refuse.
@@ -632,8 +781,11 @@ async function exportVault(passphrase) {
   for (const record of records) {
     const r = await decryptRecord(record, key);
     links.push({
+      type: r.type,
       url: r.url,
       title: r.title,
+      body: r.body,
+      username: r.username,
       cipher: r.cipher,
       tags: r.tags,
       expiresAt: r.expiresAt,
@@ -643,16 +795,17 @@ async function exportVault(passphrase) {
     });
   }
 
-  const payload = { v: 1, exportedAt: Date.now(), count: links.length, links };
+  const payload = { v: 2, exportedAt: Date.now(), count: links.length, links };
   const backup = await createBackup(payload, passphrase);
   session.recordActivity();
   return { backup, count: links.length };
 }
 
 /**
- * Import a CFB1 backup into the ACTIVE slot, re-encrypting every link under the
- * current session key. Invalid/non-http(s) entries are skipped. Adds the links
- * (a restore/merge, not a replace), so importing into a fresh vault restores it.
+ * Import a CFB1 backup into the ACTIVE slot, re-encrypting every entry under
+ * the current session key. Accepts payload v1 (legacy, links only) and v2
+ * (multi-type). Invalid entries are skipped. Adds the entries (a restore/merge,
+ * not a replace), so importing into a fresh vault restores it.
  * @param {string} text - CFB1 backup string
  * @param {string} passphrase
  * @returns {Promise<{imported:number, skipped:number}>}
@@ -668,21 +821,33 @@ async function importVault(text, passphrase) {
   let imported = 0;
   let skipped = 0;
   for (const l of payload.links) {
-    if (!l || typeof l.url !== 'string') { skipped++; continue; }
+    if (!l || typeof l !== 'object') { skipped++; continue; }
+    // v1 entries carry no type: they are links.
+    const type = normalizeType(l.type);
+    const entry = {
+      url: typeof l.url === 'string' ? l.url : '',
+      title: typeof l.title === 'string' ? l.title : '',
+      body: typeof l.body === 'string' ? l.body : '',
+      username: typeof l.username === 'string' ? l.username : ''
+    };
     try {
-      assertAllowedUrl(l.url);
+      validateEntry(type, entry);
     } catch (_e) {
       skipped++;
       continue;
     }
-    const title = typeof l.title === 'string' ? l.title : '';
-    const encryptedUrl = await encrypt(l.url, key);
-    const encryptedTitle = await encrypt(title, key);
+    const tags = normalizeTags(l.tags);
+    const storeUrl = type === 'note' ? '' : entry.url.trim();
     await storage.addLink({
-      encryptedUrl,
-      encryptedTitle,
-      cipher: typeof l.cipher === 'string' ? l.cipher : 'none',
-      tags: Array.isArray(l.tags) ? l.tags : [],
+      type,
+      encryptedUrl: storeUrl ? await encrypt(storeUrl, key) : null,
+      encryptedTitle: await encrypt(entry.title, key),
+      encryptedBody: type !== 'link' && entry.body ? await encrypt(entry.body, key) : null,
+      encryptedUsername: type === 'password' && entry.username.trim()
+        ? await encrypt(entry.username.trim(), key)
+        : null,
+      encryptedTags: tags.length ? await encrypt(JSON.stringify(tags), key) : null,
+      cipher: type === 'link' && typeof l.cipher === 'string' ? l.cipher : 'none',
       slot: session.getActiveSlot() || 'real',
       expiresAt: l.expiresAt != null ? l.expiresAt : null,
       maxOpens: l.maxOpens != null ? l.maxOpens : null,
@@ -818,14 +983,18 @@ export {
   initVault,
   unlockVault,
   lockVault,
-  addLink,
-  getLinks,
-  updateLink,
+  addEntry,
+  getEntries,
+  updateEntry,
   deleteLink,
   openLink,
   setDecoyPassword,
   exportVault,
   importVault,
   getState,
-  setAutoLockTimeout
+  setAutoLockTimeout,
+  // Legacy aliases (pre-v3 names) kept so existing callers/tests keep working.
+  addEntry as addLink,
+  getEntries as getLinks,
+  updateEntry as updateLink
 };

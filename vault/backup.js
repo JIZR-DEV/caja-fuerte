@@ -138,7 +138,8 @@ export async function parseBackup(text, passphrase) {
       throw new Error(BACKUP_ERROR);
     }
 
-    if (!payload || payload.v !== 1 || !Array.isArray(payload.links)) {
+    // v1 = legacy links-only backups; v2 = multi-type (link/note/password).
+    if (!payload || (payload.v !== 1 && payload.v !== 2) || !Array.isArray(payload.links)) {
       throw new Error(BACKUP_ERROR);
     }
     return payload;
