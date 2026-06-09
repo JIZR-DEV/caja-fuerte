@@ -1,0 +1,7 @@
+node_modules/
+*.zip
+dist/
+dist-firefox/
+.test-profile/
+web-ext-artifacts/
+.agent-contract-v2.md

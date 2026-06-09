@@ -1,0 +1,531 @@
+{
+  "extName": {
+    "message": "Caja Fuerte",
+    "description": "Extension name shown in the browser."
+  },
+  "extDescription": {
+    "message": "Verschlüsselter, rein lokaler Link-Tresor mit Täuschungspasswort, automatisch ablaufenden Links, zeitgesperrten Einträgen und serverlosem verschlüsseltem Teilen.",
+    "description": "Extension description shown in the store and browser."
+  },
+  "appName": {
+    "message": "Caja Fuerte",
+    "description": "App title shown inside the popup."
+  },
+  "unlockSubtitle": {
+    "message": "Gib dein Passwort ein, um zu entsperren",
+    "description": "Subtitle on the unlock screen."
+  },
+  "passwordPlaceholder": {
+    "message": "Passwort",
+    "description": "Placeholder for the password input."
+  },
+  "unlockButton": {
+    "message": "Entsperren",
+    "description": "Button that unlocks the vault."
+  },
+  "errEnterPassword": {
+    "message": "Bitte gib ein Passwort ein",
+    "description": "Error when the password field is empty."
+  },
+  "errIncorrectPassword": {
+    "message": "Falsches Passwort",
+    "description": "Error when the entered password is wrong."
+  },
+  "lockButtonTitle": {
+    "message": "Tresor sperren",
+    "description": "Tooltip/aria-label for the lock button."
+  },
+  "searchPlaceholder": {
+    "message": "Links suchen...",
+    "description": "Placeholder for the search field."
+  },
+  "emptyTitle": {
+    "message": "Keine gespeicherten Links",
+    "description": "Title shown when the vault has no links."
+  },
+  "emptySubtitle": {
+    "message": "Füge deinen ersten sicheren Link hinzu",
+    "description": "Subtitle shown when the vault is empty."
+  },
+  "emptyHint": {
+    "message": "Doppelklick zum Öffnen · Rechtsklick für mehr · Strg+N zum Hinzufügen",
+    "description": "Hint about interactions shown on the empty state."
+  },
+  "addLinkButton": {
+    "message": "Link hinzufügen",
+    "description": "Button to add a new link."
+  },
+  "modalAddTitle": {
+    "message": "Neuer Link",
+    "description": "Title of the add-link dialog."
+  },
+  "modalEditTitle": {
+    "message": "Link bearbeiten",
+    "description": "Title of the edit-link dialog."
+  },
+  "labelUrl": {
+    "message": "URL",
+    "description": "Label for the URL field."
+  },
+  "labelTitle": {
+    "message": "Titel",
+    "description": "Label for the title field."
+  },
+  "labelCipher": {
+    "message": "Anzeige-Verschlüsselung",
+    "description": "Label for the display-cipher selector."
+  },
+  "cipherHint": {
+    "message": "Verändert nur die Darstellung der URL in der Liste, nicht ihre Speicherung.",
+    "description": "Hint clarifying the display cipher is cosmetic."
+  },
+  "labelExpiry": {
+    "message": "Läuft ab am (optional)",
+    "description": "Label for the optional expiry date field."
+  },
+  "labelMaxOpens": {
+    "message": "Maximale Öffnungen (optional)",
+    "description": "Label for the optional max-opens field."
+  },
+  "labelUnlockAt": {
+    "message": "Gesperrt bis (optional)",
+    "description": "Label for the optional time-lock date field."
+  },
+  "cipherNone": {
+    "message": "Keine",
+    "description": "Cipher option: none."
+  },
+  "cipherMorse": {
+    "message": "Morse",
+    "description": "Cipher option: Morse code."
+  },
+  "cipherBinary": {
+    "message": "Binär",
+    "description": "Cipher option: binary."
+  },
+  "cipherCaesar": {
+    "message": "Cäsar",
+    "description": "Cipher option: Caesar cipher."
+  },
+  "cipherAtbash": {
+    "message": "Atbash",
+    "description": "Cipher option: Atbash cipher."
+  },
+  "btnCancel": {
+    "message": "Abbrechen",
+    "description": "Cancel button."
+  },
+  "btnSave": {
+    "message": "Speichern",
+    "description": "Save button."
+  },
+  "ctxCopy": {
+    "message": "URL kopieren",
+    "description": "Context-menu item: copy the URL."
+  },
+  "ctxOpen": {
+    "message": "Link öffnen",
+    "description": "Context-menu item: open the link."
+  },
+  "ctxEdit": {
+    "message": "Bearbeiten",
+    "description": "Context-menu item: edit the link."
+  },
+  "ctxShare": {
+    "message": "Teilen (verschlüsselt)",
+    "description": "Context-menu item: share the link encrypted."
+  },
+  "ctxToggleCipher": {
+    "message": "Verschlüsselung umschalten",
+    "description": "Context-menu item: toggle the display cipher."
+  },
+  "ctxDelete": {
+    "message": "Löschen",
+    "description": "Context-menu item: delete the link."
+  },
+  "actOpen": {
+    "message": "Öffnen",
+    "description": "Row action button: open."
+  },
+  "actCopy": {
+    "message": "Kopieren",
+    "description": "Row action button: copy."
+  },
+  "actShare": {
+    "message": "Teilen",
+    "description": "Row action button: share."
+  },
+  "badgeLocked": {
+    "message": "GESPERRT",
+    "description": "Badge shown on a time-locked row."
+  },
+  "lockedUntil": {
+    "message": "Gesperrt bis {date}",
+    "description": "Time-lock label. {date} is substituted by the UI with a formatted date."
+  },
+  "cipherAria": {
+    "message": "Verschlüsselung: {name}",
+    "description": "Accessible label for the cipher badge. {name} is substituted by the UI with the cipher name."
+  },
+  "toastUnlocked": {
+    "message": "Tresor entsperrt",
+    "description": "Toast shown after unlocking."
+  },
+  "toastLocked": {
+    "message": "Tresor gesperrt",
+    "description": "Toast shown after locking."
+  },
+  "toastAdded": {
+    "message": "Link hinzugefügt",
+    "description": "Toast shown after adding a link."
+  },
+  "toastUpdated": {
+    "message": "Link aktualisiert",
+    "description": "Toast shown after updating a link."
+  },
+  "toastDeleted": {
+    "message": "Link gelöscht",
+    "description": "Toast shown after deleting a link."
+  },
+  "toastCopied": {
+    "message": "URL in die Zwischenablage kopiert",
+    "description": "Toast shown after copying a URL."
+  },
+  "toastCipherApplied": {
+    "message": "Verschlüsselung angewendet",
+    "description": "Toast shown after applying a display cipher."
+  },
+  "toastCipherRemoved": {
+    "message": "Verschlüsselung entfernt",
+    "description": "Toast shown after removing a display cipher."
+  },
+  "toastUrlInvalid": {
+    "message": "Ungültige URL",
+    "description": "Toast shown when a URL is invalid."
+  },
+  "toastFieldsRequired": {
+    "message": "Bitte fülle alle Felder aus",
+    "description": "Toast shown when required fields are empty."
+  },
+  "toastDecryptError": {
+    "message": "Entschlüsselung fehlgeschlagen",
+    "description": "Toast shown when decryption fails."
+  },
+  "toastShareCreated": {
+    "message": "Freigabecode erstellt",
+    "description": "Toast shown after creating a share code."
+  },
+  "toastImported": {
+    "message": "Link importiert",
+    "description": "Toast shown after importing a shared link."
+  },
+  "confirmDelete": {
+    "message": "\"{title}\" löschen?",
+    "description": "Delete confirmation. {title} is substituted by the UI with the link title."
+  },
+  "shareTitle": {
+    "message": "Link teilen (verschlüsselt)",
+    "description": "Title of the share dialog."
+  },
+  "sharePassphraseLabel": {
+    "message": "Passphrase (separat teilen)",
+    "description": "Label for the share passphrase field."
+  },
+  "shareGenerate": {
+    "message": "Code erzeugen",
+    "description": "Button to generate a share code."
+  },
+  "shareTokenLabel": {
+    "message": "Freigabecode",
+    "description": "Label for the generated share code."
+  },
+  "shareCopyToken": {
+    "message": "Code kopieren",
+    "description": "Button to copy the share code."
+  },
+  "shareDownloadQr": {
+    "message": "QR herunterladen",
+    "description": "Button to download the QR image."
+  },
+  "shareHint": {
+    "message": "Der Empfänger benötigt diesen Code UND die Passphrase. Sende sie über verschiedene Kanäle.",
+    "description": "Hint explaining secure sharing of code and passphrase."
+  },
+  "shareClose": {
+    "message": "Schließen",
+    "description": "Button to close the share dialog."
+  },
+  "importTitle": {
+    "message": "Geteilten Link öffnen",
+    "description": "Title of the import dialog."
+  },
+  "importButton": {
+    "message": "Geteilten Link importieren",
+    "description": "Button to import a shared link."
+  },
+  "importTokenLabel": {
+    "message": "Freigabecode",
+    "description": "Label for the share-code input in the import dialog."
+  },
+  "importPassphraseLabel": {
+    "message": "Passphrase",
+    "description": "Label for the passphrase input in the import dialog."
+  },
+  "importDecode": {
+    "message": "Dekodieren",
+    "description": "Button to decode the share code."
+  },
+  "importPreview": {
+    "message": "Vorschau",
+    "description": "Heading for the decoded link preview."
+  },
+  "importAdd": {
+    "message": "Zum Tresor hinzufügen",
+    "description": "Button to add the imported link to the vault."
+  },
+  "importOpen": {
+    "message": "Öffnen",
+    "description": "Button to open the imported link."
+  },
+  "importError": {
+    "message": "Falsche Passphrase oder ungültiger Code",
+    "description": "Error when import decoding fails."
+  },
+  "decoyTitle": {
+    "message": "Täuschungspasswort (Nötigung)",
+    "description": "Title of the decoy password dialog."
+  },
+  "decoyCurrentLabel": {
+    "message": "Dein aktuelles (echtes) Passwort",
+    "description": "Label for the current real password field."
+  },
+  "decoyNewLabel": {
+    "message": "Neues Täuschungspasswort",
+    "description": "Label for the new decoy password field."
+  },
+  "decoyConfirmLabel": {
+    "message": "Täuschungspasswort bestätigen",
+    "description": "Label to confirm the new decoy password."
+  },
+  "decoySet": {
+    "message": "Täuschungspasswort festlegen",
+    "description": "Button to set the decoy password."
+  },
+  "decoyHint": {
+    "message": "Ein zweites Passwort, das eine separate, harmlose Lesezeichensammlung öffnet. Gib es heraus, wenn du zum Entsperren gezwungen wirst; deine echten Einträge bleiben verborgen.",
+    "description": "Hint explaining what the decoy password does."
+  },
+  "decoyLimit": {
+    "message": "Dies verbirgt den Inhalt deiner echten Einträge, nicht die Tatsache, dass eine zweite Sammlung existiert. Es schützt nicht vor forensischer Datenträgeranalyse.",
+    "description": "Honest disclosure of the decoy feature's limits."
+  },
+  "decoyMismatch": {
+    "message": "Passwörter stimmen nicht überein",
+    "description": "Error when decoy password confirmation does not match."
+  },
+  "decoyEqualReal": {
+    "message": "Das Täuschungspasswort muss sich von deinem echten Passwort unterscheiden",
+    "description": "Error when the decoy password equals the real password."
+  },
+  "decoyOk": {
+    "message": "Täuschungspasswort festgelegt",
+    "description": "Toast shown after setting the decoy password."
+  },
+  "menuImport": {
+    "message": "Geteilten Link importieren",
+    "description": "Overflow-menu item: import a shared link."
+  },
+  "menuDecoy": {
+    "message": "Täuschungspasswort",
+    "description": "Overflow-menu item: set the decoy password."
+  },
+  "menuHelp": {
+    "message": "Tastenkürzel & Hilfe",
+    "description": "Overflow-menu item: shortcuts and help."
+  },
+  "helpTitle": {
+    "message": "Tastenkürzel",
+    "description": "Title of the keyboard shortcuts help."
+  },
+  "obWelcomeTitle": {
+    "message": "Willkommen bei Caja Fuerte",
+    "description": "Onboarding welcome title."
+  },
+  "obWelcomeBody": {
+    "message": "Ein verschlüsselter Tresor für deine privaten Links. AES-256-GCM, nur auf diesem Gerät gespeichert, kein Tracking.",
+    "description": "Onboarding welcome body."
+  },
+  "obFeatureDecoy": {
+    "message": "Täuschungspasswort für den Fall, dass du zum Entsperren gezwungen wirst",
+    "description": "Onboarding feature blurb: decoy password."
+  },
+  "obFeatureExpire": {
+    "message": "Links, die nach Datum oder nach N Öffnungen automatisch ablaufen",
+    "description": "Onboarding feature blurb: auto-expiring links."
+  },
+  "obFeatureShare": {
+    "message": "Einen Link verschlüsselt teilen, ganz ohne Server",
+    "description": "Onboarding feature blurb: serverless sharing."
+  },
+  "obFeatureLock": {
+    "message": "Einen Eintrag bis zu einem von dir gewählten Datum verbergen",
+    "description": "Onboarding feature blurb: time-lock."
+  },
+  "obSetMasterTitle": {
+    "message": "Erstelle dein Master-Passwort",
+    "description": "Onboarding step title: create master password."
+  },
+  "obSetMasterBody": {
+    "message": "Damit wird alles verschlüsselt. Es gibt keine Wiederherstellung, wenn du es vergisst.",
+    "description": "Onboarding step body: master password warning."
+  },
+  "obMasterPlaceholder": {
+    "message": "Master-Passwort",
+    "description": "Placeholder for the master password input."
+  },
+  "obMasterConfirm": {
+    "message": "Passwort bestätigen",
+    "description": "Placeholder to confirm the master password."
+  },
+  "obWeak": {
+    "message": "Verwende mindestens 8 Zeichen",
+    "description": "Error when the master password is too short."
+  },
+  "obMismatch": {
+    "message": "Passwörter stimmen nicht überein",
+    "description": "Error when the master password confirmation does not match."
+  },
+  "obDecoyStepTitle": {
+    "message": "Täuschungspasswort festlegen (optional)",
+    "description": "Onboarding step title: optional decoy password."
+  },
+  "obDecoyStepBody": {
+    "message": "Öffnet einen separaten, harmlosen Tresor, falls du jemals zum Entsperren gezwungen wirst. Du kannst dies auch später einrichten.",
+    "description": "Onboarding step body: decoy password explanation."
+  },
+  "obTourTitle": {
+    "message": "Kurze Tour",
+    "description": "Onboarding tour step title."
+  },
+  "obNext": {
+    "message": "Weiter",
+    "description": "Onboarding next button."
+  },
+  "obBack": {
+    "message": "Zurück",
+    "description": "Onboarding back button."
+  },
+  "obSkip": {
+    "message": "Überspringen",
+    "description": "Onboarding skip button."
+  },
+  "obFinish": {
+    "message": "Loslegen",
+    "description": "Onboarding finish button."
+  },
+  "helpShortcuts": {
+    "message": "Strg+N hinzufügen · Strg+L sperren · Strg+F suchen · ↑/↓ navigieren · Enter öffnen · c kopieren · Entf löschen",
+    "description": "List of keyboard shortcuts shown in help."
+  },
+  "decoyLinksLabel": {
+    "message": "Köder-Lesezeichen (optional)"
+  },
+  "decoyLinksHint": {
+    "message": "Füge glaubwürdige Links hinzu, die beim Köder-Passwort angezeigt werden. Leer lassen für Standardwerte."
+  },
+  "decoyAddRow": {
+    "message": "Weitere hinzufügen"
+  },
+  "decoyRemoveAria": {
+    "message": "Entfernen"
+  },
+  "addCurrentPage": {
+    "message": "Aktuelle Seite hinzufügen"
+  },
+  "openInTab": {
+    "message": "In einem Tab öffnen"
+  },
+  "noPageToAdd": {
+    "message": "Öffne zuerst eine Webseite"
+  },
+  "menuDonate": {
+    "message": "Projekt unterstützen",
+    "description": "Overflow-menu item: support / donate."
+  },
+  "donateTitle": {
+    "message": "Projekt unterstützen",
+    "description": "Title of the support/donate dialog."
+  },
+  "donateBody": {
+    "message": "Caja Fuerte ist kostenlos und quelloffen. Wenn es dir hilft, trägt eine kleine Spende zur Pflege bei. Dies öffnet eine externe Seite in einem neuen Tab.",
+    "description": "Body text of the support/donate dialog."
+  },
+  "donateKofi": {
+    "message": "Auf Ko-fi spenden",
+    "description": "Button to donate via Ko-fi."
+  },
+  "donatePaypal": {
+    "message": "Über PayPal spenden",
+    "description": "Button to donate via PayPal."
+  },
+  "menuExport": {
+    "message": "Backup exportieren",
+    "description": "Overflow-menu item: export an encrypted backup."
+  },
+  "menuImportBackup": {
+    "message": "Backup wiederherstellen",
+    "description": "Overflow-menu item: restore an encrypted backup."
+  },
+  "exportTitle": {
+    "message": "Verschlüsseltes Backup exportieren",
+    "description": "Title of the export-backup dialog."
+  },
+  "exportHint": {
+    "message": "Speichert alle Links des aktuellen Tresors als Datei, verschlüsselt mit einer von dir gewählten Passphrase. Bewahre sie sicher auf — ohne sie kann das Backup nicht wiederhergestellt werden.",
+    "description": "Hint explaining the encrypted export."
+  },
+  "backupPassLabel": {
+    "message": "Backup-Passphrase",
+    "description": "Label for the backup passphrase field."
+  },
+  "backupPassConfirm": {
+    "message": "Passphrase bestätigen",
+    "description": "Label to confirm the backup passphrase."
+  },
+  "exportDownload": {
+    "message": "Backup herunterladen",
+    "description": "Button to download the encrypted backup."
+  },
+  "importBackupTitle": {
+    "message": "Backup wiederherstellen",
+    "description": "Title of the restore-backup dialog."
+  },
+  "importBackupHint": {
+    "message": "Wähle eine Backup-Datei und gib ihre Passphrase ein. Ihre Links werden deinem aktuellen Tresor hinzugefügt.",
+    "description": "Hint explaining the restore."
+  },
+  "backupFileLabel": {
+    "message": "Backup-Datei",
+    "description": "Label for the backup file picker."
+  },
+  "importBackupRestore": {
+    "message": "Wiederherstellen",
+    "description": "Button to restore a backup."
+  },
+  "backupMismatch": {
+    "message": "Passphrasen stimmen nicht überein",
+    "description": "Error when the two backup passphrases differ."
+  },
+  "backupError": {
+    "message": "Falsche Passphrase oder ungültige Backup-Datei",
+    "description": "Error when a backup cannot be decrypted/restored."
+  },
+  "toastExported": {
+    "message": "Backup heruntergeladen",
+    "description": "Toast shown after exporting a backup."
+  },
+  "toastRestored": {
+    "message": "{n} Links wiederhergestellt",
+    "description": "Toast after restoring. {n} is the number of links."
+  }
+}

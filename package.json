@@ -1,0 +1,21 @@
+{
+  "name": "caja-fuerte-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "E2E test harness (not part of the shipped extension)",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test-e2e.mjs",
+    "test:donate": "node test-donate.mjs",
+    "test:security": "node test-security-fixes.mjs",
+    "test:backup": "node test-backup.mjs"
+  },
+  "devDependencies": {
+    "adm-zip": "^0.5.16",
+    "geckodriver": "^6.1.0",
+    "playwright": "1.60.0",
+    "selenium-webdriver": "^4.44.0",
+    "web-ext": "^10.3.0"
+  },
+  "type": "module"
+}
