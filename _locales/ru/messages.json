@@ -56,11 +56,11 @@
     "description": "Button to add a new link."
   },
   "modalAddTitle": {
-    "message": "Новая ссылка",
+    "message": "Новая запись",
     "description": "Title of the add-link dialog."
   },
   "modalEditTitle": {
-    "message": "Изменить ссылку",
+    "message": "Изменить запись",
     "description": "Title of the edit-link dialog."
   },
   "labelUrl": {
@@ -176,11 +176,11 @@
     "description": "Toast shown after locking."
   },
   "toastAdded": {
-    "message": "Ссылка добавлена",
+    "message": "Запись добавлена",
     "description": "Toast shown after adding a link."
   },
   "toastUpdated": {
-    "message": "Ссылка обновлена",
+    "message": "Запись обновлена",
     "description": "Toast shown after updating a link."
   },
   "toastDeleted": {
@@ -527,5 +527,101 @@
   "toastRestored": {
     "message": "Восстановлено ссылок: {n}",
     "description": "Toast after restoring. {n} is the number of links."
+  },
+  "typeAll": {
+    "message": "Все"
+  },
+  "typeLinks": {
+    "message": "Ссылки"
+  },
+  "typeNotes": {
+    "message": "Заметки"
+  },
+  "typePasswords": {
+    "message": "Пароли"
+  },
+  "labelType": {
+    "message": "Тип"
+  },
+  "typeLink": {
+    "message": "Ссылка"
+  },
+  "typeNote": {
+    "message": "Заметка"
+  },
+  "typePassword": {
+    "message": "Пароль"
+  },
+  "labelSiteUrl": {
+    "message": "URL сайта (необязательно)"
+  },
+  "labelUsername": {
+    "message": "Имя пользователя (необязательно)"
+  },
+  "labelSecret": {
+    "message": "Пароль"
+  },
+  "labelBody": {
+    "message": "Содержимое"
+  },
+  "labelTags": {
+    "message": "Теги (необязательно)"
+  },
+  "tagsHint": {
+    "message": "работа, личное"
+  },
+  "btnReveal": {
+    "message": "Показать"
+  },
+  "btnHide": {
+    "message": "Скрыть"
+  },
+  "btnGenerate": {
+    "message": "Сгенерировать пароль"
+  },
+  "ctxCopyUser": {
+    "message": "Копировать имя пользователя"
+  },
+  "ctxCopyPass": {
+    "message": "Копировать пароль"
+  },
+  "ctxCopyNote": {
+    "message": "Копировать заметку"
+  },
+  "copiedAutoClear": {
+    "message": "Скопировано — буфер обмена очистится через 30 с"
+  },
+  "errNoteEmpty": {
+    "message": "Заметке нужен заголовок или содержимое"
+  },
+  "errSecretRequired": {
+    "message": "Требуются название и пароль"
+  },
+  "menuTheme": {
+    "message": "Тема"
+  },
+  "themeAuto": {
+    "message": "Тема: авто"
+  },
+  "themeLight": {
+    "message": "Тема: светлая"
+  },
+  "themeDark": {
+    "message": "Тема: тёмная"
+  },
+  "strength0": {
+    "message": "Очень слабый"
+  },
+  "strength1": {
+    "message": "Слабый"
+  },
+  "strength2": {
+    "message": "Средний"
+  },
+  "strength3": {
+    "message": "Надёжный"
+  },
+  "strength4": {
+    "message": "Очень надёжный"
   }
 }

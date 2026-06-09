@@ -56,11 +56,11 @@
     "description": "Button to add a new link."
   },
   "modalAddTitle": {
-    "message": "Nuevo enlace",
+    "message": "Nueva entrada",
     "description": "Title of the add-link dialog."
   },
   "modalEditTitle": {
-    "message": "Editar enlace",
+    "message": "Editar entrada",
     "description": "Title of the edit-link dialog."
   },
   "labelUrl": {
@@ -176,11 +176,11 @@
     "description": "Toast shown after locking."
   },
   "toastAdded": {
-    "message": "Enlace añadido",
+    "message": "Entrada añadida",
     "description": "Toast shown after adding a link."
   },
   "toastUpdated": {
-    "message": "Enlace actualizado",
+    "message": "Entrada actualizada",
     "description": "Toast shown after updating a link."
   },
   "toastDeleted": {
@@ -527,5 +527,101 @@
   "toastRestored": {
     "message": "{n} enlaces restaurados",
     "description": "Toast after restoring. {n} is the number of links."
+  },
+  "typeAll": {
+    "message": "Todos"
+  },
+  "typeLinks": {
+    "message": "Enlaces"
+  },
+  "typeNotes": {
+    "message": "Notas"
+  },
+  "typePasswords": {
+    "message": "Contraseñas"
+  },
+  "labelType": {
+    "message": "Tipo"
+  },
+  "typeLink": {
+    "message": "Enlace"
+  },
+  "typeNote": {
+    "message": "Nota"
+  },
+  "typePassword": {
+    "message": "Contraseña"
+  },
+  "labelSiteUrl": {
+    "message": "URL del sitio (opcional)"
+  },
+  "labelUsername": {
+    "message": "Usuario (opcional)"
+  },
+  "labelSecret": {
+    "message": "Contraseña"
+  },
+  "labelBody": {
+    "message": "Contenido"
+  },
+  "labelTags": {
+    "message": "Etiquetas (opcional)"
+  },
+  "tagsHint": {
+    "message": "trabajo, personal"
+  },
+  "btnReveal": {
+    "message": "Mostrar"
+  },
+  "btnHide": {
+    "message": "Ocultar"
+  },
+  "btnGenerate": {
+    "message": "Generar contraseña"
+  },
+  "ctxCopyUser": {
+    "message": "Copiar usuario"
+  },
+  "ctxCopyPass": {
+    "message": "Copiar contraseña"
+  },
+  "ctxCopyNote": {
+    "message": "Copiar nota"
+  },
+  "copiedAutoClear": {
+    "message": "Copiado: el portapapeles se borrará en 30 s"
+  },
+  "errNoteEmpty": {
+    "message": "Una nota necesita un título o contenido"
+  },
+  "errSecretRequired": {
+    "message": "El nombre y la contraseña son obligatorios"
+  },
+  "menuTheme": {
+    "message": "Tema"
+  },
+  "themeAuto": {
+    "message": "Tema: automático"
+  },
+  "themeLight": {
+    "message": "Tema: claro"
+  },
+  "themeDark": {
+    "message": "Tema: oscuro"
+  },
+  "strength0": {
+    "message": "Muy débil"
+  },
+  "strength1": {
+    "message": "Débil"
+  },
+  "strength2": {
+    "message": "Aceptable"
+  },
+  "strength3": {
+    "message": "Fuerte"
+  },
+  "strength4": {
+    "message": "Muy fuerte"
   }
 }

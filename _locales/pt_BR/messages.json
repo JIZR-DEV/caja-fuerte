@@ -56,11 +56,11 @@
     "description": "Button to add a new link."
   },
   "modalAddTitle": {
-    "message": "Novo link",
+    "message": "Nova entrada",
     "description": "Title of the add-link dialog."
   },
   "modalEditTitle": {
-    "message": "Editar link",
+    "message": "Editar entrada",
     "description": "Title of the edit-link dialog."
   },
   "labelUrl": {
@@ -176,11 +176,11 @@
     "description": "Toast shown after locking."
   },
   "toastAdded": {
-    "message": "Link adicionado",
+    "message": "Entrada adicionada",
     "description": "Toast shown after adding a link."
   },
   "toastUpdated": {
-    "message": "Link atualizado",
+    "message": "Entrada atualizada",
     "description": "Toast shown after updating a link."
   },
   "toastDeleted": {
@@ -527,5 +527,101 @@
   "toastRestored": {
     "message": "{n} links restaurados",
     "description": "Toast after restoring. {n} is the number of links."
+  },
+  "typeAll": {
+    "message": "Todos"
+  },
+  "typeLinks": {
+    "message": "Links"
+  },
+  "typeNotes": {
+    "message": "Notas"
+  },
+  "typePasswords": {
+    "message": "Senhas"
+  },
+  "labelType": {
+    "message": "Tipo"
+  },
+  "typeLink": {
+    "message": "Link"
+  },
+  "typeNote": {
+    "message": "Nota"
+  },
+  "typePassword": {
+    "message": "Senha"
+  },
+  "labelSiteUrl": {
+    "message": "URL do site (opcional)"
+  },
+  "labelUsername": {
+    "message": "Nome de usuário (opcional)"
+  },
+  "labelSecret": {
+    "message": "Senha"
+  },
+  "labelBody": {
+    "message": "Conteúdo"
+  },
+  "labelTags": {
+    "message": "Tags (opcional)"
+  },
+  "tagsHint": {
+    "message": "trabalho, pessoal"
+  },
+  "btnReveal": {
+    "message": "Mostrar"
+  },
+  "btnHide": {
+    "message": "Ocultar"
+  },
+  "btnGenerate": {
+    "message": "Gerar senha"
+  },
+  "ctxCopyUser": {
+    "message": "Copiar nome de usuário"
+  },
+  "ctxCopyPass": {
+    "message": "Copiar senha"
+  },
+  "ctxCopyNote": {
+    "message": "Copiar nota"
+  },
+  "copiedAutoClear": {
+    "message": "Copiado — a área de transferência será limpa em 30 s"
+  },
+  "errNoteEmpty": {
+    "message": "Uma nota precisa de um título ou conteúdo"
+  },
+  "errSecretRequired": {
+    "message": "Nome e senha são obrigatórios"
+  },
+  "menuTheme": {
+    "message": "Tema"
+  },
+  "themeAuto": {
+    "message": "Tema: automático"
+  },
+  "themeLight": {
+    "message": "Tema: claro"
+  },
+  "themeDark": {
+    "message": "Tema: escuro"
+  },
+  "strength0": {
+    "message": "Muito fraca"
+  },
+  "strength1": {
+    "message": "Fraca"
+  },
+  "strength2": {
+    "message": "Razoável"
+  },
+  "strength3": {
+    "message": "Forte"
+  },
+  "strength4": {
+    "message": "Muito forte"
   }
 }

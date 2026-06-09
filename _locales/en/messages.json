@@ -56,11 +56,11 @@
     "description": "Button to add a new link."
   },
   "modalAddTitle": {
-    "message": "New link",
+    "message": "New entry",
     "description": "Title of the add-link dialog."
   },
   "modalEditTitle": {
-    "message": "Edit link",
+    "message": "Edit entry",
     "description": "Title of the edit-link dialog."
   },
   "labelUrl": {
@@ -176,11 +176,11 @@
     "description": "Toast shown after locking."
   },
   "toastAdded": {
-    "message": "Link added",
+    "message": "Entry added",
     "description": "Toast shown after adding a link."
   },
   "toastUpdated": {
-    "message": "Link updated",
+    "message": "Entry updated",
     "description": "Toast shown after updating a link."
   },
   "toastDeleted": {
@@ -534,5 +534,101 @@
   "toastRestored": {
     "message": "Restored {n} links",
     "description": "Toast after restoring. {n} is the number of links."
+  },
+  "typeAll": {
+    "message": "All"
+  },
+  "typeLinks": {
+    "message": "Links"
+  },
+  "typeNotes": {
+    "message": "Notes"
+  },
+  "typePasswords": {
+    "message": "Passwords"
+  },
+  "labelType": {
+    "message": "Type"
+  },
+  "typeLink": {
+    "message": "Link"
+  },
+  "typeNote": {
+    "message": "Note"
+  },
+  "typePassword": {
+    "message": "Password"
+  },
+  "labelSiteUrl": {
+    "message": "Site URL (optional)"
+  },
+  "labelUsername": {
+    "message": "Username (optional)"
+  },
+  "labelSecret": {
+    "message": "Password"
+  },
+  "labelBody": {
+    "message": "Content"
+  },
+  "labelTags": {
+    "message": "Tags (optional)"
+  },
+  "tagsHint": {
+    "message": "work, personal"
+  },
+  "btnReveal": {
+    "message": "Show"
+  },
+  "btnHide": {
+    "message": "Hide"
+  },
+  "btnGenerate": {
+    "message": "Generate password"
+  },
+  "ctxCopyUser": {
+    "message": "Copy username"
+  },
+  "ctxCopyPass": {
+    "message": "Copy password"
+  },
+  "ctxCopyNote": {
+    "message": "Copy note"
+  },
+  "copiedAutoClear": {
+    "message": "Copied — clipboard clears in 30 s"
+  },
+  "errNoteEmpty": {
+    "message": "A note needs a title or content"
+  },
+  "errSecretRequired": {
+    "message": "Name and password are required"
+  },
+  "menuTheme": {
+    "message": "Theme"
+  },
+  "themeAuto": {
+    "message": "Theme: auto"
+  },
+  "themeLight": {
+    "message": "Theme: light"
+  },
+  "themeDark": {
+    "message": "Theme: dark"
+  },
+  "strength0": {
+    "message": "Very weak"
+  },
+  "strength1": {
+    "message": "Weak"
+  },
+  "strength2": {
+    "message": "Fair"
+  },
+  "strength3": {
+    "message": "Strong"
+  },
+  "strength4": {
+    "message": "Very strong"
   }
 }

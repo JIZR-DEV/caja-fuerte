@@ -56,11 +56,11 @@
     "description": "Button to add a new link."
   },
   "modalAddTitle": {
-    "message": "新しいリンク",
+    "message": "新しいエントリ",
     "description": "Title of the add-link dialog."
   },
   "modalEditTitle": {
-    "message": "リンクを編集",
+    "message": "エントリを編集",
     "description": "Title of the edit-link dialog."
   },
   "labelUrl": {
@@ -176,11 +176,11 @@
     "description": "Toast shown after locking."
   },
   "toastAdded": {
-    "message": "リンクを追加しました",
+    "message": "エントリを追加しました",
     "description": "Toast shown after adding a link."
   },
   "toastUpdated": {
-    "message": "リンクを更新しました",
+    "message": "エントリを更新しました",
     "description": "Toast shown after updating a link."
   },
   "toastDeleted": {
@@ -527,5 +527,101 @@
   "toastRestored": {
     "message": "{n} 件のリンクを復元しました",
     "description": "Toast after restoring. {n} is the number of links."
+  },
+  "typeAll": {
+    "message": "すべて"
+  },
+  "typeLinks": {
+    "message": "リンク"
+  },
+  "typeNotes": {
+    "message": "メモ"
+  },
+  "typePasswords": {
+    "message": "パスワード"
+  },
+  "labelType": {
+    "message": "種類"
+  },
+  "typeLink": {
+    "message": "リンク"
+  },
+  "typeNote": {
+    "message": "メモ"
+  },
+  "typePassword": {
+    "message": "パスワード"
+  },
+  "labelSiteUrl": {
+    "message": "サイトURL（任意）"
+  },
+  "labelUsername": {
+    "message": "ユーザー名（任意）"
+  },
+  "labelSecret": {
+    "message": "パスワード"
+  },
+  "labelBody": {
+    "message": "内容"
+  },
+  "labelTags": {
+    "message": "タグ（任意）"
+  },
+  "tagsHint": {
+    "message": "仕事, 個人"
+  },
+  "btnReveal": {
+    "message": "表示"
+  },
+  "btnHide": {
+    "message": "非表示"
+  },
+  "btnGenerate": {
+    "message": "パスワードを生成"
+  },
+  "ctxCopyUser": {
+    "message": "ユーザー名をコピー"
+  },
+  "ctxCopyPass": {
+    "message": "パスワードをコピー"
+  },
+  "ctxCopyNote": {
+    "message": "メモをコピー"
+  },
+  "copiedAutoClear": {
+    "message": "コピーしました — 30秒後にクリップボードを消去します"
+  },
+  "errNoteEmpty": {
+    "message": "メモにはタイトルか内容が必要です"
+  },
+  "errSecretRequired": {
+    "message": "名前とパスワードは必須です"
+  },
+  "menuTheme": {
+    "message": "テーマ"
+  },
+  "themeAuto": {
+    "message": "テーマ: 自動"
+  },
+  "themeLight": {
+    "message": "テーマ: ライト"
+  },
+  "themeDark": {
+    "message": "テーマ: ダーク"
+  },
+  "strength0": {
+    "message": "非常に弱い"
+  },
+  "strength1": {
+    "message": "弱い"
+  },
+  "strength2": {
+    "message": "普通"
+  },
+  "strength3": {
+    "message": "強い"
+  },
+  "strength4": {
+    "message": "非常に強い"
   }
 }

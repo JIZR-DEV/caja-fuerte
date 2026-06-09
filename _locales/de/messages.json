@@ -56,11 +56,11 @@
     "description": "Button to add a new link."
   },
   "modalAddTitle": {
-    "message": "Neuer Link",
+    "message": "Neuer Eintrag",
     "description": "Title of the add-link dialog."
   },
   "modalEditTitle": {
-    "message": "Link bearbeiten",
+    "message": "Eintrag bearbeiten",
     "description": "Title of the edit-link dialog."
   },
   "labelUrl": {
@@ -176,11 +176,11 @@
     "description": "Toast shown after locking."
   },
   "toastAdded": {
-    "message": "Link hinzugefügt",
+    "message": "Eintrag hinzugefügt",
     "description": "Toast shown after adding a link."
   },
   "toastUpdated": {
-    "message": "Link aktualisiert",
+    "message": "Eintrag aktualisiert",
     "description": "Toast shown after updating a link."
   },
   "toastDeleted": {
@@ -527,5 +527,101 @@
   "toastRestored": {
     "message": "{n} Links wiederhergestellt",
     "description": "Toast after restoring. {n} is the number of links."
+  },
+  "typeAll": {
+    "message": "Alle"
+  },
+  "typeLinks": {
+    "message": "Links"
+  },
+  "typeNotes": {
+    "message": "Notizen"
+  },
+  "typePasswords": {
+    "message": "Passwörter"
+  },
+  "labelType": {
+    "message": "Typ"
+  },
+  "typeLink": {
+    "message": "Link"
+  },
+  "typeNote": {
+    "message": "Notiz"
+  },
+  "typePassword": {
+    "message": "Passwort"
+  },
+  "labelSiteUrl": {
+    "message": "Website-URL (optional)"
+  },
+  "labelUsername": {
+    "message": "Benutzername (optional)"
+  },
+  "labelSecret": {
+    "message": "Passwort"
+  },
+  "labelBody": {
+    "message": "Inhalt"
+  },
+  "labelTags": {
+    "message": "Tags (optional)"
+  },
+  "tagsHint": {
+    "message": "Arbeit, privat"
+  },
+  "btnReveal": {
+    "message": "Anzeigen"
+  },
+  "btnHide": {
+    "message": "Verbergen"
+  },
+  "btnGenerate": {
+    "message": "Passwort generieren"
+  },
+  "ctxCopyUser": {
+    "message": "Benutzernamen kopieren"
+  },
+  "ctxCopyPass": {
+    "message": "Passwort kopieren"
+  },
+  "ctxCopyNote": {
+    "message": "Notiz kopieren"
+  },
+  "copiedAutoClear": {
+    "message": "Kopiert – Zwischenablage wird in 30 s geleert"
+  },
+  "errNoteEmpty": {
+    "message": "Eine Notiz braucht einen Titel oder Inhalt"
+  },
+  "errSecretRequired": {
+    "message": "Name und Passwort sind erforderlich"
+  },
+  "menuTheme": {
+    "message": "Design"
+  },
+  "themeAuto": {
+    "message": "Design: automatisch"
+  },
+  "themeLight": {
+    "message": "Design: hell"
+  },
+  "themeDark": {
+    "message": "Design: dunkel"
+  },
+  "strength0": {
+    "message": "Sehr schwach"
+  },
+  "strength1": {
+    "message": "Schwach"
+  },
+  "strength2": {
+    "message": "Mittel"
+  },
+  "strength3": {
+    "message": "Stark"
+  },
+  "strength4": {
+    "message": "Sehr stark"
   }
 }

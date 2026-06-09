@@ -56,11 +56,11 @@
     "description": "Button to add a new link."
   },
   "modalAddTitle": {
-    "message": "Nouveau lien",
+    "message": "Nouvelle entrée",
     "description": "Title of the add-link dialog."
   },
   "modalEditTitle": {
-    "message": "Modifier le lien",
+    "message": "Modifier l'entrée",
     "description": "Title of the edit-link dialog."
   },
   "labelUrl": {
@@ -176,11 +176,11 @@
     "description": "Toast shown after locking."
   },
   "toastAdded": {
-    "message": "Lien ajouté",
+    "message": "Entrée ajoutée",
     "description": "Toast shown after adding a link."
   },
   "toastUpdated": {
-    "message": "Lien mis à jour",
+    "message": "Entrée mise à jour",
     "description": "Toast shown after updating a link."
   },
   "toastDeleted": {
@@ -527,5 +527,101 @@
   "toastRestored": {
     "message": "{n} liens restaurés",
     "description": "Toast after restoring. {n} is the number of links."
+  },
+  "typeAll": {
+    "message": "Tous"
+  },
+  "typeLinks": {
+    "message": "Liens"
+  },
+  "typeNotes": {
+    "message": "Notes"
+  },
+  "typePasswords": {
+    "message": "Mots de passe"
+  },
+  "labelType": {
+    "message": "Type"
+  },
+  "typeLink": {
+    "message": "Lien"
+  },
+  "typeNote": {
+    "message": "Note"
+  },
+  "typePassword": {
+    "message": "Mot de passe"
+  },
+  "labelSiteUrl": {
+    "message": "URL du site (facultatif)"
+  },
+  "labelUsername": {
+    "message": "Nom d'utilisateur (facultatif)"
+  },
+  "labelSecret": {
+    "message": "Mot de passe"
+  },
+  "labelBody": {
+    "message": "Contenu"
+  },
+  "labelTags": {
+    "message": "Étiquettes (facultatif)"
+  },
+  "tagsHint": {
+    "message": "travail, personnel"
+  },
+  "btnReveal": {
+    "message": "Afficher"
+  },
+  "btnHide": {
+    "message": "Masquer"
+  },
+  "btnGenerate": {
+    "message": "Générer un mot de passe"
+  },
+  "ctxCopyUser": {
+    "message": "Copier le nom d'utilisateur"
+  },
+  "ctxCopyPass": {
+    "message": "Copier le mot de passe"
+  },
+  "ctxCopyNote": {
+    "message": "Copier la note"
+  },
+  "copiedAutoClear": {
+    "message": "Copié — le presse-papiers sera effacé dans 30 s"
+  },
+  "errNoteEmpty": {
+    "message": "Une note nécessite un titre ou un contenu"
+  },
+  "errSecretRequired": {
+    "message": "Le nom et le mot de passe sont requis"
+  },
+  "menuTheme": {
+    "message": "Thème"
+  },
+  "themeAuto": {
+    "message": "Thème : auto"
+  },
+  "themeLight": {
+    "message": "Thème : clair"
+  },
+  "themeDark": {
+    "message": "Thème : sombre"
+  },
+  "strength0": {
+    "message": "Très faible"
+  },
+  "strength1": {
+    "message": "Faible"
+  },
+  "strength2": {
+    "message": "Moyen"
+  },
+  "strength3": {
+    "message": "Fort"
+  },
+  "strength4": {
+    "message": "Très fort"
   }
 }
