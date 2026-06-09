@@ -302,9 +302,14 @@ function renderQrToCanvas(canvas, text) {
 
 // ---- Share dialog ----------------------------------------------------------
 
+// Entry types a share token may carry. Unknown/missing -> 'link' (v1 tokens).
+function shareEntryType(type) {
+  return type === 'note' || type === 'password' ? type : 'link';
+}
+
 /**
- * Open the "Share link (encrypted)" dialog for a single link.
- * @param {{url:string, title:string, cipher?:string}} link
+ * Open the "Share (encrypted)" dialog for a single entry (link/note/password).
+ * @param {{type?:string, url:string, title:string, body?:string, username?:string, cipher?:string}} link
  */
 export function openShareDialog(link) {
   const safeLink = link || {};
@@ -386,8 +391,11 @@ export function openShareDialog(link) {
       const token = await createShareToken(
         {
           v: 1,
-          url: safeLink.url,
-          title: safeLink.title,
+          type: shareEntryType(safeLink.type),
+          url: safeLink.url || '',
+          title: safeLink.title || '',
+          body: safeLink.body || '',
+          username: safeLink.username || '',
           cipher: safeLink.cipher || 'none'
         },
         passphrase
@@ -518,7 +526,7 @@ export function openImportDialog() {
 
   // --- Behaviour ---
 
-  let decoded = null; // { url, title, cipher }
+  let decoded = null; // { type, url, title, body, username, cipher }
 
   async function decode() {
     errorLine.textContent = '';
@@ -537,12 +545,25 @@ export function openImportDialog() {
     try {
       const payload = await parseShareToken(token, passphrase);
       decoded = {
-        url: payload.url,
-        title: payload.title,
+        type: shareEntryType(payload.type),
+        url: typeof payload.url === 'string' ? payload.url : '',
+        title: typeof payload.title === 'string' ? payload.title : '',
+        body: typeof payload.body === 'string' ? payload.body : '',
+        username: typeof payload.username === 'string' ? payload.username : '',
         cipher: payload.cipher || 'none'
       };
       previewTitle.textContent = decoded.title || decoded.url || '';
-      previewUrl.textContent = decoded.url || '';
+      // Preview line: link -> URL; note -> first line; password -> mask only
+      // (the shared secret is never previewed in clear text).
+      if (decoded.type === 'password') {
+        previewUrl.textContent = decoded.username ? decoded.username + ' · ••••••••' : '••••••••';
+      } else if (decoded.type === 'note') {
+        previewUrl.textContent = (decoded.body.split('\n').find((l) => l.trim()) || '').slice(0, 80);
+      } else {
+        previewUrl.textContent = decoded.url || '';
+      }
+      // "Open" only makes sense for links.
+      openBtn.classList.toggle('cf-share-hidden', decoded.type !== 'link');
       preview.classList.remove('cf-share-hidden');
     } catch (_err) {
       errorLine.textContent = t('importError', 'Incorrect passphrase or invalid code');
@@ -553,17 +574,24 @@ export function openImportDialog() {
 
   function addToVault() {
     if (!decoded) return;
-    // Only http(s) URLs may enter the vault (the worker enforces this too).
-    if (!isHttpUrl(decoded.url)) {
+    // Links (and a password's optional site URL) must be http(s); the worker
+    // enforces this too.
+    if (decoded.type === 'link' && !isHttpUrl(decoded.url)) {
       errorLine.textContent = t('importError', 'Incorrect passphrase or invalid code');
       return;
     }
+    if (decoded.type === 'password' && decoded.url && !isHttpUrl(decoded.url)) {
+      decoded.url = '';
+    }
     try {
       chrome.runtime.sendMessage({
-        action: 'addLink',
-        link: {
+        action: 'addEntry',
+        entry: {
+          type: decoded.type,
           url: decoded.url,
           title: decoded.title,
+          body: decoded.body,
+          username: decoded.username,
           cipher: decoded.cipher || 'none'
         }
       });
@@ -574,7 +602,7 @@ export function openImportDialog() {
   }
 
   function openLink() {
-    if (!decoded || !decoded.url) return;
+    if (!decoded || decoded.type !== 'link' || !decoded.url) return;
     // A token is attacker-authored; never navigate to a non-http(s) scheme.
     if (!isHttpUrl(decoded.url)) {
       errorLine.textContent = t('importError', 'Incorrect passphrase or invalid code');

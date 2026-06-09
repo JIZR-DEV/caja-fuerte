@@ -873,7 +873,8 @@ body.tab-view .popup-container {
 }
 
 .form-group input,
-.form-group select {
+.form-group select,
+.form-group textarea {
   width: 100%;
   padding: 10px 12px;
   font-size: 14px;
@@ -885,8 +886,16 @@ body.tab-view .popup-container {
   transition: var(--transition);
 }
 
+.form-group textarea {
+  resize: vertical;
+  min-height: 90px;
+  font-family: inherit;
+  line-height: 1.45;
+}
+
 .form-group input:focus,
-.form-group select:focus {
+.form-group select:focus,
+.form-group textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
 }
@@ -1199,3 +1208,132 @@ body.tab-view .popup-container {
     justify-content: center;
   }
 }
+
+/* ===================================
+   v3: multi-type vault UI
+   =================================== */
+
+/* Type filter chips under the search bar */
+.type-filters {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 8px;
+}
+
+.type-chip {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 12px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.type-chip:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.type-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #0d1117;
+}
+
+/* Tag filter chips (derived from decrypted entries) */
+.tag-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 16px 8px;
+}
+
+.tag-filters.hidden { display: none; }
+
+.tag-chip {
+  background: transparent;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 11px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.tag-chip:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+
+.tag-chip.active {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Entry type segmented control in the add/edit modal */
+.type-select {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.type-option {
+  flex: 1;
+  background: var(--bg-tertiary);
+  border: none;
+  border-right: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 0;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.type-option:last-child { border-right: none; }
+.type-option:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.type-option.active {
+  background: var(--accent);
+  color: #0d1117;
+}
+
+.type-option:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.type-option:disabled:hover { background: var(--bg-tertiary); color: var(--text-secondary); }
+.type-option.active:disabled { background: var(--accent); color: #0d1117; opacity: 0.8; }
+
+/* Secret field row: input + reveal + generate buttons */
+.secret-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.secret-row input { flex: 1; }
+
+.secret-row .btn-icon {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 40px;
+  flex: 0 0 40px;
+  height: auto;
+}
+
+.secret-row .btn-icon.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Type icons inside the avatar */
+.link-avatar svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Context-menu items hidden for non-applicable entry types */
+.context-item.hidden { display: none; }

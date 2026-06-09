@@ -143,6 +143,17 @@
         </button>
       </div>
 
+      <!-- Type filter chips -->
+      <div id="type-filters" class="type-filters" role="tablist" aria-label="Filter by type">
+        <button class="type-chip active" data-type="" role="tab" aria-selected="true" data-i18n="typeAll">All</button>
+        <button class="type-chip" data-type="link" role="tab" aria-selected="false" data-i18n="typeLinks">Links</button>
+        <button class="type-chip" data-type="note" role="tab" aria-selected="false" data-i18n="typeNotes">Notes</button>
+        <button class="type-chip" data-type="password" role="tab" aria-selected="false" data-i18n="typePasswords">Passwords</button>
+      </div>
+
+      <!-- Tag filter chips (rendered from decrypted entries) -->
+      <div id="tag-filters" class="tag-filters hidden" aria-label="Filter by tag"></div>
+
       <!-- Link List -->
       <div id="link-list" class="link-list" role="list">
         <!-- Links will be rendered here -->
@@ -182,8 +193,16 @@
           </button>
         </div>
         <form id="add-link-form">
-          <div class="form-group">
-            <label for="link-url" data-i18n="labelUrl">URL</label>
+          <div class="form-group" id="group-type">
+            <label data-i18n="labelType">Type</label>
+            <div id="entry-type-select" class="type-select" role="group" aria-label="Entry type">
+              <button type="button" class="type-option active" data-type="link" aria-pressed="true" data-i18n="typeLink">Link</button>
+              <button type="button" class="type-option" data-type="note" aria-pressed="false" data-i18n="typeNote">Note</button>
+              <button type="button" class="type-option" data-type="password" aria-pressed="false" data-i18n="typePassword">Password</button>
+            </div>
+          </div>
+          <div class="form-group" id="group-url">
+            <label for="link-url" id="label-url" data-i18n="labelUrl">URL</label>
             <input type="url" id="link-url" placeholder="https://example.com" required aria-describedby="link-url-error">
             <p id="link-url-error" class="field-error hidden" role="alert"></p>
           </div>
@@ -191,7 +210,38 @@
             <label for="link-title" data-i18n="labelTitle">Title</label>
             <input type="text" id="link-title" required>
           </div>
+          <div class="form-group hidden" id="group-username">
+            <label for="entry-username" data-i18n="labelUsername">Username (optional)</label>
+            <input type="text" id="entry-username" autocomplete="off">
+          </div>
+          <div class="form-group hidden" id="group-secret">
+            <label for="entry-secret" data-i18n="labelSecret">Password</label>
+            <div class="secret-row">
+              <input type="password" id="entry-secret" autocomplete="off">
+              <button type="button" id="secret-reveal-btn" class="btn-icon" data-i18n-title="btnReveal" data-i18n-aria="btnReveal" title="Show" aria-label="Show">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <button type="button" id="secret-generate-btn" class="btn-icon" data-i18n-title="btnGenerate" data-i18n-aria="btnGenerate" title="Generate" aria-label="Generate">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"/>
+                  <polyline points="1 20 1 14 7 14"/>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.51 4.51a9 9 0 0 0 14.85 3.36L23 18"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-group hidden" id="group-body">
+            <label for="entry-body" data-i18n="labelBody">Content</label>
+            <textarea id="entry-body" rows="5"></textarea>
+          </div>
           <div class="form-group">
+            <label for="entry-tags" data-i18n="labelTags">Tags (optional)</label>
+            <input type="text" id="entry-tags" autocomplete="off" data-i18n-placeholder="tagsHint" placeholder="work, personal">
+          </div>
+          <div class="form-group" id="group-cipher">
             <label for="cipher-select" data-i18n="labelCipher">Display cipher</label>
             <select id="cipher-select">
               <option value="none" data-i18n="cipherNone">None</option>
@@ -391,6 +441,13 @@
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
         </svg>
         <span class="context-item-text" data-i18n="ctxCopy">Copy URL</span>
+      </button>
+      <button class="context-item" data-action="copy-user">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span class="context-item-text" data-i18n="ctxCopyUser">Copy username</span>
       </button>
       <button class="context-item" data-action="open">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

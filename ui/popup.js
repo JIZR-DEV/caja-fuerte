@@ -13,18 +13,32 @@ import { applyCipher } from '../vault/funCiphers.js';
 import { t, applyI18n } from './i18n.js';
 import { needsOnboarding, startOnboarding } from './onboarding.js';
 import { openShareDialog, openImportDialog } from './shareui.js';
+import {
+  initEntryForm,
+  setFormType,
+  setTypeSelectorDisabled,
+  getFormType,
+  readForm,
+  fillForm
+} from './entryform.js';
 
 // ===================================
 // State (single source of truth)
 // ===================================
 
 let isUnlocked = false;
-let vaultData = [];          // canonical list of links (full records or locked stubs)
-let filteredLinks = [];      // current view (search-filtered)
-let selectedLinkId = null;   // numeric id of selected link
+let vaultData = [];          // canonical list of entries (full records or locked stubs)
+let filteredLinks = [];      // current view (search/type/tag-filtered)
+let selectedLinkId = null;   // numeric id of selected entry
 let contextMenuLinkId = null;// numeric id targeted by the context menu
 let editingLinkId = null;    // numeric id when the modal is in edit mode (null = add mode)
 let clipboardTimer = null;   // 30s clipboard auto-clear timer
+let activeTypeFilter = '';   // '' = all | 'link' | 'note' | 'password'
+let activeTag = null;        // selected tag chip (single-select) or null
+
+function entryType(entry) {
+  return entry && (entry.type === 'note' || entry.type === 'password') ? entry.type : 'link';
+}
 
 const CIPHERS = ['none', 'caesar', 'morse', 'binary', 'atbash'];
 
@@ -67,6 +81,8 @@ const addpageBtn = document.getElementById('addpage-btn');
 const expandBtn = document.getElementById('expand-btn');
 const searchInput = document.getElementById('search-input');
 const clearSearchBtn = document.getElementById('clear-search-btn');
+const typeFilters = document.getElementById('type-filters');
+const tagFilters = document.getElementById('tag-filters');
 const linkList = document.getElementById('link-list');
 const emptyState = document.getElementById('empty-state');
 const addBtn = document.getElementById('add-btn');
@@ -165,6 +181,10 @@ function setupEventListeners() {
   searchInput.addEventListener('input', handleSearch);
   clearSearchBtn.addEventListener('click', clearSearch);
 
+  // Type / tag filter chips
+  typeFilters.addEventListener('click', handleTypeFilterClick);
+  tagFilters.addEventListener('click', handleTagFilterClick);
+
   // Add / edit modal
   addBtn.addEventListener('click', () => openLinkForm());
   closeFormBtn.addEventListener('click', closeModal);
@@ -174,6 +194,7 @@ function setupEventListeners() {
   addFormModal.addEventListener('click', (e) => {
     if (e.target === addFormModal) closeModal();
   });
+  initEntryForm();
 
   // Decoy dialog
   decoyAddLinkBtn.addEventListener('click', () => addDecoyRow());
@@ -316,8 +337,10 @@ function showUnlockedScreen() {
   lockedScreen.classList.add('hidden');
   unlockedScreen.classList.remove('hidden');
   selectedLinkId = null;
-  filteredLinks = [...vaultData];
-  renderLinkList();
+  activeTypeFilter = '';
+  activeTag = null;
+  syncTypeChips();
+  applyFilterAndRender();
   startIdleWatcher();
 }
 
@@ -519,8 +542,67 @@ function handleSearch() {
 function clearSearch() {
   searchInput.value = '';
   clearSearchBtn.classList.add('hidden');
-  filteredLinks = [...vaultData];
-  renderLinkList();
+  applyFilterAndRender();
+}
+
+// ===================================
+// Type & tag filters
+// ===================================
+
+function handleTypeFilterClick(e) {
+  const chip = e.target.closest('.type-chip');
+  if (!chip) return;
+  activeTypeFilter = chip.dataset.type || '';
+  syncTypeChips();
+  applyFilterAndRender();
+}
+
+function syncTypeChips() {
+  typeFilters.querySelectorAll('.type-chip').forEach((chip) => {
+    const active = (chip.dataset.type || '') === activeTypeFilter;
+    chip.classList.toggle('active', active);
+    chip.setAttribute('aria-selected', String(active));
+  });
+}
+
+function handleTagFilterClick(e) {
+  const chip = e.target.closest('.tag-chip');
+  if (!chip) return;
+  const tag = chip.dataset.tag;
+  activeTag = activeTag === tag ? null : tag;
+  applyFilterAndRender();
+}
+
+// The tag row is derived from the DECRYPTED entries in memory (tags are
+// encrypted at rest). Single-select toggle; hidden when no entry has tags.
+function renderTagChips() {
+  const tagSet = new Map(); // lowercase -> display form (first seen)
+  for (const entry of vaultData) {
+    for (const tag of entry.tags || []) {
+      const key = tag.toLowerCase();
+      if (!tagSet.has(key)) tagSet.set(key, tag);
+    }
+  }
+  // Drop a stale active tag (e.g. last tagged entry deleted).
+  if (activeTag && !tagSet.has(activeTag.toLowerCase())) activeTag = null;
+
+  if (tagSet.size === 0) {
+    tagFilters.classList.add('hidden');
+    tagFilters.replaceChildren();
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const tag of [...tagSet.values()].sort((a, b) => a.localeCompare(b))) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'tag-chip' + (activeTag === tag ? ' active' : '');
+    chip.dataset.tag = tag;
+    chip.textContent = '#' + tag;
+    frag.appendChild(chip);
+  }
+  tagFilters.replaceChildren(frag);
+  tagFilters.classList.remove('hidden');
 }
 
 // ===================================
@@ -566,13 +648,45 @@ function buildAvatar(link, locked) {
     av.textContent = '🔒';
     return av;
   }
+  const type = entryType(link);
   const label = (link.title || '').trim() || (link.url || '');
+  if (type === 'note') {
+    av.classList.add('type-note');
+    av.appendChild(noteSvg());
+    av.style.background = avatarColor(label || 'x');
+    return av;
+  }
+  if (type === 'password') {
+    av.classList.add('type-password');
+    av.appendChild(keySvg());
+    av.style.background = avatarColor(label || 'x');
+    return av;
+  }
   let initial = '?';
   for (const ch of label) { if (ch.trim()) { initial = ch.toUpperCase(); break; } }
   av.textContent = initial;
   av.style.background = avatarColor(label || 'x');
   return av;
 }
+
+function noteSvg() {
+  return svgEl([
+    ['path', { d: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z' }],
+    ['polyline', { points: '14 2 14 8 20 8' }],
+    ['line', { x1: '8', y1: '13', x2: '16', y2: '13' }],
+    ['line', { x1: '8', y1: '17', x2: '13', y2: '17' }]
+  ]);
+}
+
+function keySvg() {
+  return svgEl([
+    ['path', { d: 'M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m3 3L22 7l-3-3' }]
+  ]);
+}
+
+// The masked placeholder shown instead of a password's secret. The secret is
+// present in memory (the record is decrypted) but NEVER rendered in the list.
+const SECRET_MASK = '••••••••';
 
 function buildRow(link) {
   const locked = isLocked(link);
@@ -596,11 +710,24 @@ function buildRow(link) {
   const urlEl = document.createElement('div');
   urlEl.className = 'link-item-url';
 
+  const type = entryType(link);
+
   if (locked) {
     const dateStr = formatDate(link.unlockAt);
     titleEl.textContent = t('badgeLocked', 'LOCKED');
     urlEl.textContent = t('lockedUntil', 'Locked until {date}').replace('{date}', dateStr);
     item.setAttribute('aria-label', t('lockedUntil', 'Locked until {date}').replace('{date}', dateStr));
+  } else if (type === 'note') {
+    titleEl.textContent = link.title || t('typeNote', 'Note');
+    // First line of the note as the subtitle, truncated.
+    const firstLine = (link.body || '').split('\n').find((l) => l.trim()) || '';
+    urlEl.textContent = truncateUrl(firstLine, 48);
+    item.setAttribute('aria-label', `${titleEl.textContent} — ${t('typeNote', 'Note')}`);
+  } else if (type === 'password') {
+    titleEl.textContent = link.title;
+    // Username (if any) + mask; the secret itself is never rendered.
+    urlEl.textContent = link.username ? `${link.username} · ${SECRET_MASK}` : SECRET_MASK;
+    item.setAttribute('aria-label', `${link.title} — ${t('typePassword', 'Password')}`);
   } else {
     const displayUrl = applyCipher(link.url, cipher);
     titleEl.textContent = link.title;
@@ -615,11 +742,26 @@ function buildRow(link) {
   if (!locked) {
     const actions = document.createElement('div');
     actions.className = 'link-actions';
-    actions.append(
-      makeActionBtn('open', 'actOpen', 'Open', actionOpenSvg()),
-      makeActionBtn('copy', 'actCopy', 'Copy', actionCopySvg()),
-      makeActionBtn('share', 'actShare', 'Share', actionShareSvg())
-    );
+    if (type === 'link') {
+      actions.append(
+        makeActionBtn('open', 'actOpen', 'Open', actionOpenSvg()),
+        makeActionBtn('copy', 'actCopy', 'Copy', actionCopySvg()),
+        makeActionBtn('share', 'actShare', 'Share', actionShareSvg())
+      );
+    } else if (type === 'password') {
+      if (link.username) {
+        actions.append(makeActionBtn('copy-user', 'ctxCopyUser', 'Copy username', actionUserSvg()));
+      }
+      actions.append(
+        makeActionBtn('copy', 'ctxCopyPass', 'Copy password', actionCopySvg()),
+        makeActionBtn('share', 'actShare', 'Share', actionShareSvg())
+      );
+    } else {
+      actions.append(
+        makeActionBtn('copy', 'ctxCopyNote', 'Copy note', actionCopySvg()),
+        makeActionBtn('share', 'actShare', 'Share', actionShareSvg())
+      );
+    }
     item.appendChild(actions);
   } else {
     const badge = document.createElement('span');
@@ -628,16 +770,25 @@ function buildRow(link) {
     item.appendChild(badge);
   }
 
-  // Cipher badge: short text token + aria-label, never a padlock for "none".
-  const badge = document.createElement('span');
-  badge.className = 'cipher-badge ' + cipher;
-  const name = cipherName(cipher);
-  badge.setAttribute('aria-label', t('cipherAria', 'Cipher: {name}').replace('{name}', name));
-  badge.title = name;
-  badge.textContent = CIPHER_TOKENS[cipher] || CIPHER_TOKENS.none;
-  item.appendChild(badge);
+  // Cipher badge (links only): short text token + aria-label.
+  if (type === 'link') {
+    const badge = document.createElement('span');
+    badge.className = 'cipher-badge ' + cipher;
+    const name = cipherName(cipher);
+    badge.setAttribute('aria-label', t('cipherAria', 'Cipher: {name}').replace('{name}', name));
+    badge.title = name;
+    badge.textContent = CIPHER_TOKENS[cipher] || CIPHER_TOKENS.none;
+    item.appendChild(badge);
+  }
 
   return item;
+}
+
+function actionUserSvg() {
+  return svgEl([
+    ['path', { d: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2' }],
+    ['circle', { cx: '12', cy: '7', r: '4' }]
+  ]);
 }
 
 function makeActionBtn(act, key, fallback, svg) {
@@ -734,20 +885,32 @@ function getFilteredIndex(id) {
   return filteredLinks.findIndex(l => l.id === id);
 }
 
-// Re-apply the current search filter and re-render (keeps view in sync after mutations).
+// Re-apply the current search + type + tag filters and re-render (keeps the
+// view in sync after mutations). A password's secret is never matched.
 function applyFilterAndRender() {
   const query = searchInput.value.toLowerCase().trim();
   clearSearchBtn.classList.toggle('hidden', !query);
-  if (!query) {
-    filteredLinks = [...vaultData];
-  } else {
-    filteredLinks = vaultData.filter(link =>
-      !isLocked(link) && (
-        (link.title || '').toLowerCase().includes(query) ||
-        (link.url || '').toLowerCase().includes(query)
-      )
-    );
-  }
+
+  filteredLinks = vaultData.filter((entry) => {
+    if (activeTypeFilter && entryType(entry) !== activeTypeFilter) return false;
+    if (activeTag) {
+      if (isLocked(entry)) return false;
+      const wanted = activeTag.toLowerCase();
+      if (!(entry.tags || []).some((tg) => tg.toLowerCase() === wanted)) return false;
+    }
+    if (!query) return true;
+    if (isLocked(entry)) return false;
+    const haystacks = [
+      entry.title || '',
+      entry.url || '',
+      (entry.tags || []).join(' '),
+      entry.username || '',
+      entryType(entry) === 'note' ? (entry.body || '') : ''
+    ];
+    return haystacks.some((h) => h.toLowerCase().includes(query));
+  });
+
+  renderTagChips();
   renderLinkList();
 }
 
@@ -765,7 +928,8 @@ function handleLinkClick(e) {
     if (!link || isLocked(link)) return;
     const act = actBtn.dataset.act;
     if (act === 'open') openLink(link);
-    else if (act === 'copy') copyURL(link);
+    else if (act === 'copy') copyMain(link);
+    else if (act === 'copy-user') copyUsername(link);
     else if (act === 'share') shareLink(link);
     return;
   }
@@ -774,10 +938,10 @@ function handleLinkClick(e) {
   if (id == null) return;
 
   const link = getLinkById(id);
-  // Ctrl/Cmd + click copies the plaintext url
+  // Ctrl/Cmd + click copies the entry's main content (url/secret/note)
   if ((e.ctrlKey || e.metaKey) && link && !isLocked(link)) {
     e.preventDefault();
-    copyURL(link);
+    copyMain(link);
     return;
   }
 
@@ -785,12 +949,18 @@ function handleLinkClick(e) {
   renderLinkList();
 }
 
+// Double-click = the entry's primary action: open a link, copy a note/secret.
+function primaryAction(link) {
+  if (entryType(link) === 'link') openLink(link);
+  else copyMain(link);
+}
+
 function handleLinkDoubleClick(e) {
   if (e.target.closest('.link-action-btn')) return;
   const id = getLinkIdFromElement(e.target);
   if (id == null) return;
   const link = getLinkById(id);
-  if (link && !isLocked(link)) openLink(link);
+  if (link && !isLocked(link)) primaryAction(link);
 }
 
 function handleMiddleClick(e) {
@@ -799,7 +969,10 @@ function handleMiddleClick(e) {
   if (id == null) return;
   e.preventDefault();
   const link = getLinkById(id);
-  if (link && !isLocked(link)) openLink(link, true);
+  if (link && !isLocked(link)) {
+    if (entryType(link) === 'link') openLink(link, true);
+    else copyMain(link);
+  }
 }
 
 function handleLinkContextMenu(e) {
@@ -822,7 +995,7 @@ function handleRowKeyDown(e) {
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     selectedLinkId = id;
-    if (!isLocked(link)) openLink(link);
+    if (!isLocked(link)) primaryAction(link);
     else renderLinkList();
   }
 }
@@ -837,14 +1010,39 @@ function showContextMenu(e, id) {
   if (!link) return;
 
   const locked = isLocked(link);
+  const type = entryType(link);
 
-  // Disable non-applicable actions for locked rows (no open/copy/share/cipher).
+  // Disable non-applicable actions: everything but edit/delete for locked
+  // rows; open/cipher only exist for links; copy-user only for passwords
+  // that have a username.
   contextMenu.querySelectorAll('.context-item').forEach((btn) => {
     const action = btn.dataset.action;
-    const disable = locked && action !== 'delete' && action !== 'edit';
+    let disable = locked && action !== 'delete' && action !== 'edit';
+    if (!locked) {
+      if ((action === 'open' || action === 'toggle-cipher') && type !== 'link') disable = true;
+      if (action === 'copy-user' && !(type === 'password' && link.username)) disable = true;
+    } else if (action === 'copy-user') {
+      disable = true;
+    }
     btn.disabled = disable;
     btn.classList.toggle('disabled', disable);
+    // Hide rather than gray out the actions that can never apply to this type.
+    const hide = !locked && (
+      ((action === 'open' || action === 'toggle-cipher') && type !== 'link') ||
+      (action === 'copy-user' && type !== 'password')
+    );
+    btn.classList.toggle('hidden', hide);
   });
+
+  // Per-type label for the main copy action.
+  const copyItem = contextMenu.querySelector('[data-action="copy"] .context-item-text');
+  if (copyItem) {
+    copyItem.textContent = type === 'password'
+      ? t('ctxCopyPass', 'Copy password')
+      : type === 'note'
+        ? t('ctxCopyNote', 'Copy note')
+        : t('ctxCopy', 'Copy URL');
+  }
 
   // Update toggle-cipher label
   const toggleItem = contextMenu.querySelector('[data-action="toggle-cipher"]');
@@ -893,7 +1091,10 @@ function handleContextMenuClick(e) {
 
   switch (action) {
     case 'copy':
-      if (!isLocked(link)) copyURL(link);
+      if (!isLocked(link)) copyMain(link);
+      break;
+    case 'copy-user':
+      if (!isLocked(link)) copyUsername(link);
       break;
     case 'open':
       if (!isLocked(link)) openLink(link);
@@ -939,19 +1140,25 @@ function inputToEpoch(value) {
 function openLinkForm(link = null) {
   editingLinkId = link ? link.id : null;
   modalTitle.textContent = link
-    ? t('modalEditTitle', 'Edit link')
-    : t('modalAddTitle', 'New link');
+    ? t('modalEditTitle', 'Edit entry')
+    : t('modalAddTitle', 'New entry');
 
-  linkUrlInput.value = link && !isLocked(link) ? link.url : '';
-  linkTitleInput.value = link && !isLocked(link) ? link.title : '';
-  cipherSelect.value = link ? (link.cipher || 'none') : 'none';
+  // fillForm also sets the type-specific field visibility (setFormType).
+  fillForm(link && !isLocked(link) ? link : null);
+  // An entry's type is immutable once created.
+  setTypeSelectorDisabled(!!link);
+  if (link && isLocked(link)) {
+    // Locked stub being edited: keep its type but no content to prefill.
+    setFormType(entryType(link));
+  }
   linkExpiryInput.value = link ? dateToInput(link.expiresAt) : '';
   linkMaxOpensInput.value = link && link.maxOpens != null ? String(link.maxOpens) : '';
   linkUnlockAtInput.value = link ? dateToInput(link.unlockAt) : '';
 
   clearUrlError();
   addFormModal.classList.remove('hidden');
-  linkUrlInput.focus();
+  if (getFormType() === 'note') linkTitleInput.focus();
+  else linkUrlInput.focus();
 }
 
 function closeModal() {
@@ -1037,51 +1244,70 @@ function collectExtraFields() {
 function handleSaveLink(e) {
   e.preventDefault();
 
-  const url = linkUrlInput.value.trim();
-  const title = linkTitleInput.value.trim();
-  const cipher = cipherSelect.value;
+  const data = readForm();
 
-  if (!url || !title) {
-    showToast(t('toastFieldsRequired', 'Please complete all fields'), 'error');
-    return;
-  }
-
-  if (!isHttpUrl(url)) {
-    showUrlError(t('toastUrlInvalid', 'Invalid URL'));
-    return;
+  // Per-type client-side validation (the vault re-validates server-side).
+  if (data.type === 'link') {
+    if (!data.url || !data.title) {
+      showToast(t('toastFieldsRequired', 'Please complete all fields'), 'error');
+      return;
+    }
+    if (!isHttpUrl(data.url)) {
+      showUrlError(t('toastUrlInvalid', 'Invalid URL'));
+      return;
+    }
+  } else if (data.type === 'note') {
+    if (!data.title && !data.body.trim()) {
+      showToast(t('errNoteEmpty', 'A note needs a title or content'), 'error');
+      return;
+    }
+  } else if (data.type === 'password') {
+    if (!data.title || !data.body) {
+      showToast(t('errSecretRequired', 'Name and password are required'), 'error');
+      return;
+    }
+    if (data.url && !isHttpUrl(data.url)) {
+      showUrlError(t('toastUrlInvalid', 'Invalid URL'));
+      return;
+    }
   }
 
   const extra = collectExtraFields();
+  const entry = { ...data, ...extra };
 
   if (editingLinkId != null) {
     const id = editingLinkId;
+    // Type is immutable: don't send it on update.
+    const { type: _omit, ...updates } = entry;
     chrome.runtime.sendMessage(
-      { action: 'updateLink', id, updates: { url, title, cipher, ...extra } },
+      { action: 'updateEntry', id, updates },
       (response) => {
-        if (response && response.success && response.link) {
-          const updated = { ...response.link, id: Number(response.link.id) };
+        const rec = response && (response.entry || response.link);
+        if (response && response.success && rec) {
+          const updated = { ...rec, id: Number(rec.id) };
           const index = vaultData.findIndex(l => l.id === id);
           if (index > -1) vaultData[index] = updated;
           applyFilterAndRender();
           closeModal();
-          showToast(t('toastUpdated', 'Link updated'), 'success');
+          showToast(t('toastUpdated', 'Entry updated'), 'success');
         } else {
-          showToast((response && response.error) || t('toastUpdated', 'Link updated'), 'error');
+          showToast((response && response.error) || t('toastUpdated', 'Entry updated'), 'error');
         }
       }
     );
   } else {
     chrome.runtime.sendMessage(
-      { action: 'addLink', link: { url, title, cipher, ...extra } },
+      { action: 'addEntry', entry },
       (response) => {
-        if (response && response.success && response.link) {
-          const record = { ...response.link, id: Number(response.link.id) };
+        const rec = response && (response.entry || response.link);
+        if (response && response.success && rec) {
+          const record = { ...rec, id: Number(rec.id) };
           vaultData.push(record);
           applyFilterAndRender();
           closeModal();
-          showToast(t('toastAdded', 'Link added'), 'success');
+          showToast(t('toastAdded', 'Entry added'), 'success');
         } else {
-          showToast((response && response.error) || t('toastAdded', 'Link added'), 'error');
+          showToast((response && response.error) || t('toastAdded', 'Entry added'), 'error');
         }
       }
     );
@@ -1140,22 +1366,47 @@ function refreshLinks() {
 
 function shareLink(link) {
   if (!link || isLocked(link)) return;
-  openShareDialog({ url: link.url, title: link.title, cipher: link.cipher || 'none' });
+  openShareDialog({
+    type: entryType(link),
+    url: link.url || '',
+    title: link.title || '',
+    body: link.body || '',
+    username: link.username || '',
+    cipher: link.cipher || 'none'
+  });
 }
 
-// Copy uses the PLAINTEXT url already held in the unlocked record.
-function copyURL(link) {
-  if (!link || isLocked(link) || !link.url) return;
-  copyToClipboard(link.url);
+// Copy the entry's main content: a link's URL, a note's body, or a password's
+// secret. All copies are auto-cleared after 30s while the popup stays open;
+// secrets get an explicit "will auto-clear" toast.
+function copyMain(link) {
+  if (!link || isLocked(link)) return;
+  const type = entryType(link);
+  if (type === 'password') {
+    if (!link.body) return;
+    copyToClipboard(link.body, t('copiedAutoClear', 'Copied — clipboard clears in 30 s'));
+  } else if (type === 'note') {
+    if (!link.body) return;
+    copyToClipboard(link.body, t('copiedAutoClear', 'Copied — clipboard clears in 30 s'));
+  } else {
+    if (!link.url) return;
+    copyToClipboard(link.url, t('toastCopied', 'URL copied to clipboard'));
+  }
 }
 
-function copyToClipboard(text) {
+function copyUsername(link) {
+  if (!link || isLocked(link) || !link.username) return;
+  copyToClipboard(link.username, t('toastCopied', 'URL copied to clipboard'));
+}
+
+function copyToClipboard(text, message) {
+  const toastMsg = message || t('toastCopied', 'URL copied to clipboard');
   navigator.clipboard.writeText(text).then(() => {
-    showToast(t('toastCopied', 'URL copied to clipboard'), 'success');
+    showToast(toastMsg, 'success');
     scheduleClipboardClear();
   }).catch(() => {
     fallbackCopyToClipboard(text);
-    showToast(t('toastCopied', 'URL copied to clipboard'), 'success');
+    showToast(toastMsg, 'success');
     scheduleClipboardClear();
   });
 }
@@ -1433,7 +1684,7 @@ function handleKeyDown(e) {
     }
     case 'Tab': {
       const link = getLinkById(selectedLinkId);
-      if (link && !isLocked(link)) {
+      if (link && !isLocked(link) && entryType(link) === 'link') {
         e.preventDefault();
         cycleCipher(link);
       }
@@ -1449,7 +1700,7 @@ function handleKeyDown(e) {
         const link = getLinkById(selectedLinkId);
         if (link && !isLocked(link)) {
           e.preventDefault();
-          copyURL(link);
+          copyMain(link);
         }
       }
       break;
