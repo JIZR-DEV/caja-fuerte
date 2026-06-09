@@ -13,16 +13,16 @@ Replace every `[PLACEHOLDER]` before publishing.
 ## Name (≤ 45 chars)
 
 ```
-Caja Fuerte — Encrypted Link Vault
+Caja Fuerte — Encrypted Personal Vault
 ```
-(33 characters.)
+(38 characters.)
 
 ## Summary / short description (≤ 132 chars)
 
 ```
-Encrypted local link vault: decoy password, auto-expiring & scheduled-reveal entries, and serverless encrypted sharing.
+Encrypted local vault for links, notes & passwords: decoy password, password generator, tags, and serverless encrypted sharing.
 ```
-(118 characters — within the 132-char limit.)
+(128 characters — within the 132-char limit.)
 
 ## Category
 
@@ -38,12 +38,24 @@ store listings later from the same source strings.
 ## Full description
 
 ```
-Caja Fuerte is an encrypted, local-only vault for your private links and bookmarks.
+Caja Fuerte is an encrypted, local-only vault for your private links, secure
+notes and passwords.
 
-Every URL and title is encrypted with AES-256-GCM. The key is derived from your
-master password using PBKDF2 (SHA-256, 600,000 iterations). The key lives in
-memory only and is never written to disk, so the vault re-locks automatically
-when the popup closes or the browser unloads the extension.
+Every URL, title, note, username, password and tag is encrypted with
+AES-256-GCM. The key is derived from your master password using PBKDF2
+(SHA-256, 600,000 iterations). The key lives in memory only and is never
+written to disk, so the vault re-locks automatically when the popup closes or
+the browser unloads the extension.
+
+NEW IN v3
+
+• Three entry types — links, secure notes and passwords, with type filters.
+• Built-in password generator and a local strength meter (nothing is sent
+  anywhere).
+• Encrypted tags with one-click filter chips.
+• Light / dark / auto theme.
+• Copying a password or note auto-clears the clipboard after 30 seconds while
+  the popup stays open.
 
 Nothing leaves your device. There is no account, no server, no sync, no
 telemetry and no analytics. Your data is stored only in this browser profile

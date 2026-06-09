@@ -1,6 +1,6 @@
 # Caja Fuerte - Secure Browser Extension
 
-A secure, encrypted bookmark and link manager extension (Manifest V3) for **Chrome and Firefox**, with session-based access control. Built with vanilla JavaScript and the Web Crypto API only - no third-party dependencies.
+A secure, encrypted personal vault extension (Manifest V3) for **Chrome and Firefox**: **links, secure notes and passwords**, with session-based access control. Built with vanilla JavaScript and the Web Crypto API only - no third-party dependencies.
 
 > **Global disclaimer (please read).** Caja Fuerte protects the **contents** of
 > your links with AES-256-GCM and keeps everything on your own device. It is
@@ -14,7 +14,12 @@ A secure, encrypted bookmark and link manager extension (Manifest V3) for **Chro
 
 ## Features
 
-- **Real Encryption**: URLs and titles are encrypted with AES-256-GCM. The key is derived from your master password with PBKDF2 (SHA-256, 600,000 iterations).
+- **Three entry types (v3)**: links, **secure notes** and **passwords** in one vault. Notes get a full-text body; passwords get a username, an optional site URL, a masked list row (the secret is never rendered in the list) and a built-in **password generator** (`crypto.getRandomValues`, 20 chars, mixed classes).
+- **Real Encryption**: URLs, titles, note bodies, usernames, secrets and **tags** are encrypted with AES-256-GCM. The key is derived from your master password with PBKDF2 (SHA-256, 600,000 iterations). Only the entry `type` and the policy flags are plaintext (see threat model).
+- **Encrypted tags + filters (v3)**: tag any entry; tags are stored encrypted and surface as filter chips (plus type filter chips: All / Links / Notes / Passwords). Search covers titles, URLs, usernames, tags and note bodies — **never a stored secret**.
+- **Light/dark/auto theme (v3)**: a theme toggle in the overflow menu, following the OS by default; the preference is a non-sensitive setting in `chrome.storage.local`.
+- **Password strength meter (v3)**: a local, dependency-free strength estimate when creating the master or decoy password. Informative only - nothing is sent anywhere.
+- **Clipboard auto-clear (v3)**: copying a password or note shows "clipboard clears in 30 s" and the popup overwrites the clipboard after 30 seconds while it remains open (and on close via `beforeunload`). Limit: if the popup is closed before the timer fires, the browser gives the extension no way to clear the clipboard afterwards.
 - **Decoy (duress) password**: A second password that opens a separate, innocuous set of bookmarks. Hand it over if you are forced to unlock; your real entries stay encrypted and out of sight. This is plausible deniability of *content* — see the threat model for limits.
 - **Auto-expiring entries**: Give a link an expiry date and/or a maximum number of opens. Once it expires it is deleted on the next unlock.
 - **Scheduled reveal**: Keep an entry hidden until a date you choose. Until then the row shows as "Locked until <date>" with no open/copy actions. This is a display rule, not a cryptographic seal.
@@ -48,6 +53,8 @@ caja-fuerte/
 ├── ui/
 │   ├── popup.html             # Extension popup UI markup
 │   ├── popup.js               # All popup behavior (ES module)
+│   ├── entryform.js           # Per-type add/edit form helpers + password generator
+│   ├── strength.js            # Local password strength estimator + meter widget
 │   ├── i18n.js                # t()/applyI18n() helpers over chrome.i18n
 │   ├── onboarding.js          # First-run guided setup overlay
 │   ├── shareui.js             # Share / import dialogs (token + QR)
@@ -222,13 +229,15 @@ screen. All onboarding text is localized via `t()`.
 Caja Fuerte is explicit about what it does and does not protect, and the UI,
 store listings, and this README all use the same honest wording.
 
-- **What is encrypted:** link URLs and titles, with AES-256-GCM under a
-  PBKDF2-derived key (SHA-256, 600,000 iterations, 32-byte salt). The key is
-  memory-only.
-- **What is plaintext by design:** per-entry policy metadata — `slot`,
-  `expiresAt`, `maxOpens`, `openCount`, `unlockAt` — is stored unencrypted so the
-  app can partition and sweep entries per slot **without** decrypting them. This
-  metadata contains no link contents and is disclosed here deliberately.
+- **What is encrypted:** URLs, titles, note bodies, usernames, password secrets
+  and tags, with AES-256-GCM under a PBKDF2-derived key (SHA-256, 600,000
+  iterations, 32-byte salt). The key is memory-only.
+- **What is plaintext by design:** per-entry policy metadata — `slot`, `type`
+  (link/note/password), `expiresAt`, `maxOpens`, `openCount`, `unlockAt` — is
+  stored unencrypted so the app can partition, filter and sweep entries
+  **without** decrypting them. This metadata contains no entry contents and is
+  disclosed here deliberately. Note that `type` does reveal *how many* entries
+  of each kind exist on disk, not what they contain.
 - **Decoy password:** plausible deniability of *content*, not a hidden volume;
   does not defend against forensic disk analysis.
 - **Auto-expiring entries:** app-enforced auto-tidy; ciphertext can persist until
@@ -264,16 +273,19 @@ Terms we deliberately avoid because they would overpromise: *untraceable*,
 
 ```javascript
 initVault()            // Initialize vault + storage; provisions the decoy slot
-unlockVault(password)  // Unlock real OR decoy slot; returns the decrypted links array
+unlockVault(password)  // Unlock real OR decoy slot; returns the decrypted entries array
 lockVault()            // Lock vault and clear the session key
-addLink({url,title,cipher,expiresAt?,maxOpens?,unlockAt?})  // Add a link; returns the record
-getLinks(query)        // Sweep + get/search active-slot links (locked entries returned as stubs)
-updateLink(id, updates)// Update a link; returns the full updated record
-deleteLink(id)         // Delete link by numeric id
-openLink(id)           // Return the plaintext url; throws if time-locked; counts the open
+addEntry({type,url?,title,body?,username?,tags?,cipher?,expiresAt?,maxOpens?,unlockAt?})
+                       // Add a link/note/password; per-type validation; returns the record
+getEntries(query)      // Sweep + get/search active-slot entries (locked entries as stubs;
+                       // a password's secret is never matched by the query)
+updateEntry(id, updates) // Update an entry (type is immutable); returns the updated record
+deleteLink(id)         // Delete entry by numeric id
+openLink(id)           // Links only: plaintext url; throws if time-locked; counts the open
 getState()             // Get { isUnlocked, setupComplete, ... }
 setDecoyPassword(currentRealPw, newDecoyPw)  // Set/replace the decoy password
 setAutoLockTimeout(ms) // Configure the inactivity auto-lock timeout
+// Legacy aliases kept for compatibility: addLink, getLinks, updateLink
 ```
 
 ### vault/share.js exports (serverless sharing)

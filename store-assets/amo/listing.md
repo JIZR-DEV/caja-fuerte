@@ -17,27 +17,34 @@ Replace every `[PLACEHOLDER]` before publishing.
 ## Add-on name
 
 ```
-Caja Fuerte — Encrypted Link Vault
+Caja Fuerte — Encrypted Personal Vault
 ```
 
 ## Summary (AMO short description, ≤ 250 chars)
 
 ```
-An encrypted, local-only vault for your private links. AES-256-GCM, no server
-and no tracking. Includes a decoy (duress) password, auto-expiring and
-scheduled-reveal entries, and serverless encrypted link sharing with a QR code.
+An encrypted, local-only vault for links, secure notes and passwords.
+AES-256-GCM, no server, no tracking. Decoy (duress) password, password
+generator, encrypted tags, light/dark theme, and serverless encrypted sharing
+with a QR code.
 ```
 
 ## Description (full)
 
 ```
-Caja Fuerte keeps your private links in an encrypted vault that never leaves
-your device.
+Caja Fuerte keeps your private links, secure notes and passwords in an
+encrypted vault that never leaves your device.
 
-Each URL and title is encrypted with AES-256-GCM, using a key derived from your
-master password with PBKDF2 (SHA-256, 600,000 iterations). The key is held in
-memory only and is never persisted, so the vault re-locks when the popup closes
-or Firefox unloads the extension.
+Each URL, title, note, username, password and tag is encrypted with
+AES-256-GCM, using a key derived from your master password with PBKDF2
+(SHA-256, 600,000 iterations). The key is held in memory only and is never
+persisted, so the vault re-locks when the popup closes or Firefox unloads the
+extension.
+
+New in v3: three entry types with filter chips, a built-in password generator
+and local strength meter, encrypted tags, a light/dark/auto theme, and
+clipboard auto-clear 30 seconds after copying a secret (while the popup stays
+open).
 
 No account. No server. No sync. No analytics or telemetry. Everything is stored
 locally in your own Firefox profile (extension storage and IndexedDB). The

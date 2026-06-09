@@ -87,6 +87,9 @@ async function run() {
   await page.click('.cf-ob-overlay .cf-ob-btn-primary');         // step1 -> 2
   await waitObStep(2);
   await fillObInputs(MASTER);
+  // v3: live strength meter under the master-password input
+  const obScore = Number(await page.getAttribute('.cf-ob-overlay .strength-meter', 'data-score').catch(() => '-1'));
+  assert(obScore >= 3, 'STRENGTH', `Onboarding strength meter scored the master password (${obScore}/4)`);
   await page.click('.cf-ob-overlay .cf-ob-btn-primary');         // create real slot -> step3
   await waitObStep(3);
   await fillObInputs(DECOY);
@@ -136,6 +139,110 @@ async function run() {
   const bodyH = await page.evaluate(() => Math.round(document.body.getBoundingClientRect().height));
   assert(bodyH >= 560, 'LAYOUT', `Popup uses full height (${bodyH}px)`);
   await shot('v2-02-link-actions');
+
+  // ---- 2c) v3: notes, passwords, generator, filters, tags, theme ----
+  console.log('[2c] v3 multi-type: note...');
+  // Add a NOTE with tags
+  await page.click('#add-btn');
+  await page.waitForSelector('#add-form-modal:not(.hidden)', { timeout: 3000 });
+  await page.click('#entry-type-select [data-type="note"]');
+  await page.fill('#link-title', 'Wifi codes');
+  await page.fill('#entry-body', 'Home: hunter2-wifi\nOffice: corp-guest-99');
+  await page.fill('#entry-tags', 'home, secrets');
+  await page.click('#add-link-form button[type="submit"]');
+  await page.waitForFunction(() => [...document.querySelectorAll('.link-item-title')].some(e => e.textContent.trim() === 'Wifi codes'), { timeout: 5000 });
+  assert(true, 'NOTE', 'Note saved and listed');
+  const noteRow = page.locator('.link-item', { hasText: 'Wifi codes' });
+  const noteSub = (await noteRow.locator('.link-item-url').textContent()).trim();
+  assert(/Home: hunter2-wifi/.test(noteSub), 'NOTE', `Note row shows first line (${noteSub})`);
+  assert((await noteRow.locator('.cipher-badge').count()) === 0, 'NOTE', 'Note row has no cipher badge');
+
+  console.log('[2c] v3 multi-type: password + generator...');
+  await page.click('#add-btn');
+  await page.waitForSelector('#add-form-modal:not(.hidden)', { timeout: 3000 });
+  await page.click('#entry-type-select [data-type="password"]');
+  await page.fill('#link-title', 'Bank login');
+  await page.fill('#entry-username', 'jose@example.com');
+  await page.click('#secret-generate-btn');
+  const generated = await page.inputValue('#entry-secret');
+  assert(generated.length >= 16, 'GENERATOR', `Generated a ${generated.length}-char password`);
+  assert(/[a-z]/.test(generated) && /[A-Z]/.test(generated) && /[0-9]/.test(generated), 'GENERATOR', 'Generated password mixes character classes');
+  await page.fill('#entry-tags', 'bank');
+  await page.click('#add-link-form button[type="submit"]');
+  await page.waitForFunction(() => [...document.querySelectorAll('.link-item-title')].some(e => e.textContent.trim() === 'Bank login'), { timeout: 5000 });
+  const passRow = page.locator('.link-item', { hasText: 'Bank login' });
+  const passSub = (await passRow.locator('.link-item-url').textContent()).trim();
+  assert(passSub.includes('••••') && !passSub.includes(generated), 'PASSWORD', `List shows mask, never the secret (${passSub})`);
+  // copy the secret -> auto-clear toast
+  await passRow.hover();
+  await passRow.locator('[data-act="copy"]').click();
+  await page.waitForSelector('.toast', { timeout: 3000 });
+  const toastText = (await page.locator('.toast').last().textContent()).trim();
+  assert(/30\s?s/.test(toastText), 'CLIPBOARD', `Secret copy announces the 30s auto-clear (${toastText})`);
+
+  console.log('[2c] v3 multi-type: filters + tags...');
+  await page.click('#type-filters [data-type="note"]');
+  await sleep(200);
+  let visTitles = await titles();
+  assert(visTitles.length === 1 && visTitles[0] === 'Wifi codes', 'FILTER', `Notes filter shows only the note (${visTitles.join(',')})`);
+  await page.click('#type-filters [data-type="password"]');
+  await sleep(200);
+  visTitles = await titles();
+  assert(visTitles.length === 1 && visTitles[0] === 'Bank login', 'FILTER', `Passwords filter shows only the password (${visTitles.join(',')})`);
+  await page.click('#type-filters [data-type=""]');
+  await sleep(200);
+  // tag chips render from decrypted entries; clicking #bank filters
+  await page.waitForSelector('#tag-filters:not(.hidden)', { timeout: 3000 });
+  await page.click('#tag-filters [data-tag="bank"]');
+  await sleep(200);
+  visTitles = await titles();
+  assert(visTitles.length === 1 && visTitles[0] === 'Bank login', 'TAGS', `Tag chip #bank filters the list (${visTitles.join(',')})`);
+  await page.click('#tag-filters [data-tag="bank"]'); // toggle off
+  await sleep(200);
+  // search matches the note BODY but never a password's secret
+  await page.fill('#search-input', 'corp-guest');
+  await sleep(250);
+  visTitles = await titles();
+  assert(visTitles.includes('Wifi codes'), 'SEARCH', 'Search matches the note body');
+  await page.fill('#search-input', generated.slice(0, 6));
+  await sleep(250);
+  visTitles = await titles();
+  assert(!visTitles.includes('Bank login'), 'SEARCH', 'Search never matches a stored secret');
+  await page.fill('#search-input', '');
+  await sleep(200);
+
+  console.log('[2c] v3 theme toggle...');
+  const themeBefore = await page.getAttribute('html', 'data-theme');
+  await page.click('#menu-btn');
+  await page.waitForSelector('#header-menu:not(.hidden)', { timeout: 3000 });
+  await page.click('#header-menu [data-menu="theme"]');
+  await sleep(200);
+  const themeAfter = await page.getAttribute('html', 'data-theme');
+  assert(themeBefore !== themeAfter && themeAfter === 'light', 'THEME', `Theme cycled auto -> light (${themeAfter})`);
+  const bgLight = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert(bgLight === 'rgb(255, 255, 255)', 'THEME', `Light palette applied (${bgLight})`);
+  await page.click('#menu-btn');
+  await page.waitForSelector('#header-menu:not(.hidden)', { timeout: 3000 });
+  await page.click('#header-menu [data-menu="theme"]'); // -> dark
+  await sleep(200);
+  assert((await page.getAttribute('html', 'data-theme')) === 'dark', 'THEME', 'Theme cycled light -> dark');
+  // back to auto for the rest of the suite
+  await page.click('#menu-btn');
+  await page.waitForSelector('#header-menu:not(.hidden)', { timeout: 3000 });
+  await page.click('#header-menu [data-menu="theme"]');
+  await sleep(200);
+  await shot('v3-01-multitype');
+
+  // clean up the v3 rows so later sections (decoy/i18n) keep their expectations
+  for (const name of ['Wifi codes', 'Bank login']) {
+    const row = page.locator('.link-item', { hasText: name });
+    await row.click({ button: 'right' });
+    await page.waitForSelector('#context-menu:not(.hidden)', { timeout: 3000 });
+    page.once('dialog', d => d.accept());
+    await page.click('#context-menu [data-action="delete"]');
+    await sleep(300);
+  }
+  assert(!(await titles()).some(t2 => t2 === 'Wifi codes' || t2 === 'Bank login'), 'CLEANUP', 'v3 sample entries removed');
 
   // ---- 3) Encrypted share + import round-trip (UI) ----
   console.log('[3] Share + import round-trip...');

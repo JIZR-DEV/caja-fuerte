@@ -2,6 +2,66 @@
 
 Summary of the fixes made to the files owned in this refactor pass.
 
+---
+
+# v3.0.0 — Multi-type vault (links, notes, passwords)
+
+Spec: `docs/superpowers/specs/2026-06-09-v3-multi-type-vault-design.md`.
+
+## New features
+
+- **Three entry types.** IndexedDB schema v2 → v3 (cursor migration stamps
+  legacy records `type:'link'`). New encrypted fields `encryptedBody` (note
+  content / password secret), `encryptedUsername` and `encryptedTags` (tags
+  moved from a never-used plaintext array to one encrypted JSON array). `type`
+  stays plaintext by design — disclosed in the threat model — so the UI can
+  filter/count without decrypting.
+- **Generalized vault API.** `addEntry`/`updateEntry`/`getEntries` with
+  per-type validation (`validateEntry`): links require an http(s) URL; notes a
+  title or body; passwords a title + secret (site URL optional, validated).
+  `openLink` refuses non-links. The pre-v3 names (`addLink`/`updateLink`/
+  `getLinks`) remain as aliases in `vault/index.js` and the service-worker
+  action set, so nothing breaks.
+- **UI**: type selector (segmented) in the add/edit modal with per-type
+  fields; reveal/hide secret; **password generator** (rejection-sampled
+  `crypto.getRandomValues`, guaranteed class coverage, Fisher–Yates shuffle);
+  type filter chips (All/Links/Notes/Passwords); **tag filter chips** derived
+  from decrypted entries; per-type list rows (note shows its first body line;
+  password shows `username · ••••••••`, never the secret); per-type row/context
+  actions (copy username / copy password / copy note).
+- **Search** covers title, URL, username, tags and note bodies; a password's
+  secret is deliberately never matched (typing in the search box cannot confirm
+  secret prefixes).
+- **Clipboard auto-clear** messaging: copying a secret announces the 30 s
+  auto-clear (timer + `beforeunload` clear already existed for URLs and now
+  covers all copies).
+- **Theme light/dark/auto**: dual palette via `html[data-theme]` +
+  `prefers-color-scheme`, menu item cycling auto → light → dark, persisted as
+  `themePref` (non-sensitive) in `chrome.storage.local`.
+- **Password strength meter** (`ui/strength.js`): local entropy heuristic with
+  penalties for sequences/repeats and an embedded common-password list; shown
+  in onboarding and the decoy dialog; informative only.
+- **Backup payload v2** (`type/body/username/tags` per entry); `importVault`
+  still accepts v1 backups (entries become links) and re-validates per type.
+  **Share tokens** carry `type` (+ body/username); old tokens decode as links;
+  a shared password previews masked.
+- **i18n**: 32 new keys, all 7 locales at 166 keys in parity.
+
+## Verification
+
+- Chrome E2E (Playwright, packaged `dist/`): **51/51**, including 17 new v3
+  assertions (note row, generator output classes, mask in list, secret-copy
+  auto-clear toast, type filters, tag chips, body search, secret never
+  searchable, theme cycle with computed light palette, onboarding strength
+  meter, cleanup) — 0 runtime errors.
+- Security suite 11/11, backup suite 8/8 (unchanged, still green).
+- `web-ext lint` on `dist-firefox`: **0 errors / 0 warnings / 0 notices**.
+- Firefox functional E2E could not launch in this session (geckodriver
+  navigation timeout — environment issue; Firefox 151.0.3 + geckodriver 0.37
+  present). The runtime code is shared with Chrome and the v2.2 Firefox run
+  was green; re-run `node test-e2e-firefox.mjs` before an AMO submission.
+- Version bumped to **3.0.0** in both manifests.
+
 ## New feature: encrypted backup (export / import)
 
 Closes the most-felt gap in the encrypted-bookmark niche (data loss on

@@ -1,10 +1,10 @@
 # Privacy Policy — Caja Fuerte
 
-_Last updated: 2026-06-05_
+_Last updated: 2026-06-09_
 
 Caja Fuerte is a browser extension (Chrome and Firefox) that stores your private
-links in an encrypted, local-only vault. This policy explains exactly what the
-extension does and does not do with your information.
+links, secure notes and passwords in an encrypted, local-only vault. This policy
+explains exactly what the extension does and does not do with your information.
 
 ## Summary
 
@@ -14,10 +14,12 @@ own device.
 
 ## What data the extension handles
 
-- The links you save (URL and title), your tags, and per-entry settings such as
-  expiry date, maximum opens, and scheduled-reveal date.
+- The entries you save — links (URL and title), secure notes (title and
+  content), and passwords (name, username, secret, optional site URL) — plus
+  your tags and per-entry settings such as expiry date, maximum opens, and
+  scheduled-reveal date.
 - A salt and an encrypted verification value used to check your master password.
-- Your auto-lock timeout preference.
+- Your auto-lock timeout and theme preferences.
 
 ## Where it is stored
 
@@ -33,15 +35,17 @@ remote location.
 
 ## How it is protected
 
-Your link URLs and titles are encrypted with AES-256-GCM. The encryption key is
-derived from your master password using PBKDF2 (SHA-256, 600,000 iterations) and
-is held in memory only — it is never written to disk. The vault automatically
-locks when the popup closes or the browser unloads the extension.
+Your URLs, titles, note contents, usernames, passwords and tags are encrypted
+with AES-256-GCM. The encryption key is derived from your master password using
+PBKDF2 (SHA-256, 600,000 iterations) and is held in memory only — it is never
+written to disk. The vault automatically locks when the popup closes or the
+browser unloads the extension.
 
-Some per-entry metadata (such as expiry date, maximum opens, scheduled-reveal
-date, and which slot a record belongs to) is stored as plaintext flags so the
-app can manage entries without decrypting them. This metadata does not contain
-your link URLs or titles, which remain encrypted.
+Some per-entry metadata (the entry type — link, note or password — plus expiry
+date, maximum opens, scheduled-reveal date, and which slot a record belongs to)
+is stored as plaintext flags so the app can manage entries without decrypting
+them. This metadata does not contain any of your entry contents, which remain
+encrypted.
 
 ## What is NOT collected or transmitted
 
@@ -58,7 +62,9 @@ operate.
 ## Permissions
 
 - `storage` — to keep your encrypted vault on your own device.
-- `clipboardWrite` — to copy a single URL to your clipboard when you click Copy.
+- `clipboardWrite` — to copy a URL, username, password or note to your clipboard
+  when you click Copy, and to overwrite the clipboard 30 seconds after copying a
+  secret (while the popup remains open).
 - `activeTab` — granted only when you click "Add current page". It gives the
   extension temporary, one-time access to the current tab's URL and title so it
   can pre-fill the add-link form. It grants no ongoing access, never reads the
