@@ -89,6 +89,30 @@ export function setTypeSelectorDisabled(disabled) {
 }
 
 /**
+ * Disable/enable every content field (url/title/username/secret/body/tags/
+ * cipher). Used when editing a time-locked stub: its content is not available
+ * (and must not be overwritten), so only the policy date/limit fields stay
+ * editable.
+ * @param {boolean} disabled
+ */
+export function setContentFieldsDisabled(disabled) {
+  const r = refs();
+  [
+    r.urlInput,
+    r.titleInput,
+    r.usernameInput,
+    r.secretInput,
+    r.revealBtn,
+    r.generateBtn,
+    r.bodyInput,
+    r.tagsInput,
+    r.cipherSelect
+  ].forEach((node) => {
+    if (node) node.disabled = disabled;
+  });
+}
+
+/**
  * Read the form into the entryData shape addEntry/updateEntry expect.
  * @returns {{type:string, url:string, title:string, body:string,
  *   username:string, tags:string[], cipher:string}}
@@ -120,6 +144,11 @@ export function fillForm(entry) {
   r.usernameInput.value = entry && entry.type === 'password' ? (entry.username || '') : '';
   r.secretInput.value = entry && entry.type === 'password' ? (entry.body || '') : '';
   r.secretInput.type = 'password';
+  // Reset the reveal toggle so it matches the (re)masked input.
+  r.revealBtn.classList.remove('active');
+  const revealLabel = t('btnReveal', 'Show');
+  r.revealBtn.title = revealLabel;
+  r.revealBtn.setAttribute('aria-label', revealLabel);
   r.tagsInput.value = entry ? formatTags(entry.tags) : '';
   r.cipherSelect.value = entry ? (entry.cipher || 'none') : 'none';
 }

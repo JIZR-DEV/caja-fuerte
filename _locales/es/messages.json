@@ -623,5 +623,17 @@
   },
   "strength4": {
     "message": "Muy fuerte"
+  },
+  "errActionFailed": {
+    "message": "No se pudo completar la acción",
+    "description": "Generic error toast when a vault operation fails without a specific message."
+  },
+  "errExpiryPast": {
+    "message": "La fecha de caducidad debe ser futura",
+    "description": "Validation error when the chosen expiry date is not in the future."
+  },
+  "editLockedHint": {
+    "message": "Entrada bloqueada por tiempo: solo puedes editar fechas y límites",
+    "description": "Info toast when editing a time-locked entry (content fields disabled)."
   }
 }

@@ -623,5 +623,17 @@
   },
   "strength4": {
     "message": "非常に強い"
+  },
+  "errActionFailed": {
+    "message": "操作を完了できませんでした",
+    "description": "Generic error toast when a vault operation fails without a specific message."
+  },
+  "errExpiryPast": {
+    "message": "有効期限は未来の日付にしてください",
+    "description": "Validation error when the chosen expiry date is not in the future."
+  },
+  "editLockedHint": {
+    "message": "時間ロック中の項目：日付と制限のみ編集できます",
+    "description": "Info toast when editing a time-locked entry (content fields disabled)."
   }
 }

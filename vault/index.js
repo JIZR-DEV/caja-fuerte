@@ -116,9 +116,12 @@ async function decryptRecord(record, key) {
 
 /**
  * Build the redacted stub returned for a time-locked record. Contains NO
- * url/title and the record is never decrypted while still locked.
+ * url/title and the record is never decrypted while still locked. The policy
+ * fields (expiresAt/maxOpens) are included: they are plaintext metadata on
+ * disk already, and the edit form needs them so saving a locked entry cannot
+ * silently wipe its policies.
  * @param {Object} record - Raw IndexedDB record
- * @returns {Object} { id, locked:true, unlockAt, cipher, tags, createdAt, updatedAt }
+ * @returns {Object} { id, locked:true, unlockAt, expiresAt, maxOpens, cipher, tags, createdAt, updatedAt }
  */
 function lockedStub(record) {
   return {
@@ -126,6 +129,8 @@ function lockedStub(record) {
     type: record.type === 'note' || record.type === 'password' ? record.type : 'link',
     locked: true,
     unlockAt: record.unlockAt,
+    expiresAt: record.expiresAt != null ? record.expiresAt : null,
+    maxOpens: record.maxOpens != null ? record.maxOpens : null,
     cipher: record.cipher || 'none',
     tags: [],
     createdAt: record.createdAt,
@@ -346,6 +351,14 @@ function normalizeType(type) {
   return type === 'note' || type === 'password' ? type : 'link';
 }
 
+// Display ciphers are cosmetic plaintext metadata persisted on disk; never
+// store an arbitrary caller-supplied string.
+const ALLOWED_CIPHERS = new Set(['none', 'caesar', 'morse', 'binary', 'atbash']);
+
+function normalizeCipher(cipher) {
+  return ALLOWED_CIPHERS.has(cipher) ? cipher : 'none';
+}
+
 /**
  * Normalize a tags value to a clean string array (trimmed, non-empty, deduped,
  * max 20 tags / 40 chars each to keep ciphertext bounded).
@@ -464,7 +477,7 @@ async function addEntry(entryData) {
     encryptedBody,
     encryptedUsername,
     encryptedTags,
-    cipher: type === 'link' ? (entryData.cipher || 'none') : 'none',
+    cipher: type === 'link' ? normalizeCipher(entryData.cipher) : 'none',
     // Stamp the active slot so per-slot partition/sweep works without decrypting.
     slot: session.getActiveSlot() || 'real',
     // New policy fields default to null/0 when absent (back-compatible).
@@ -630,7 +643,7 @@ async function updateEntry(id, updates) {
   }
 
   if (typeof updates.cipher === 'string' && type === 'link') {
-    encryptedUpdates.cipher = updates.cipher;
+    encryptedUpdates.cipher = normalizeCipher(updates.cipher);
   }
 
   if (Array.isArray(updates.tags)) {
@@ -847,7 +860,7 @@ async function importVault(text, passphrase) {
         ? await encrypt(entry.username.trim(), key)
         : null,
       encryptedTags: tags.length ? await encrypt(JSON.stringify(tags), key) : null,
-      cipher: type === 'link' && typeof l.cipher === 'string' ? l.cipher : 'none',
+      cipher: type === 'link' ? normalizeCipher(l.cipher) : 'none',
       slot: session.getActiveSlot() || 'real',
       expiresAt: l.expiresAt != null ? l.expiresAt : null,
       maxOpens: l.maxOpens != null ? l.maxOpens : null,

@@ -4,6 +4,50 @@ Summary of the fixes made to the files owned in this refactor pass.
 
 ---
 
+# v3.0.1 — Hardening & flow fixes
+
+## Bug fixes
+
+- **Service-worker init race.** Message handlers now await `initVault()`
+  (`ensureInitialized()` gate with retry-on-failure). On an MV3 cold start the
+  first popup message could previously observe a half-initialized vault:
+  `getState` answered `setupComplete:false` for an EXISTING vault (re-running
+  onboarding) and `unlock` failed with "Vault not initialized".
+- **Editing a time-locked entry no longer destroys it.** The edit modal opens
+  empty for a locked stub; saving used to overwrite title/body/tags with the
+  empty form (notes lost their content silently). Content fields are now
+  disabled for locked stubs and only the policy fields (expiry / max opens /
+  unlock date) are sent. `lockedStub` now includes `expiresAt`/`maxOpens`
+  (plaintext policy metadata already on disk) so the form prefills correctly
+  instead of wiping them. New e2e section `[4b] LOCKEDIT` covers this.
+- **Clipboard hygiene fix.** Closing the popup no longer wipes the user's
+  clipboard unconditionally — it is cleared only when the extension itself put
+  something there that is still pending its 30 s auto-clear.
+- **Share-import flow.** "Add to vault" in the import dialog now waits for the
+  worker's response: failures (auto-locked vault, invalid entry) keep the
+  dialog open with a visible error, and success refreshes the popup list
+  (`onAdded` hook) and shows a toast.
+- **Expiry semantics + validation.** "Expires on <day>" now means the entry
+  is valid THROUGH that day (end-of-day timestamp instead of 00:00). Past
+  expiry dates are rejected on save instead of silently hard-deleting the
+  entry on the next sweep.
+- **Cipher whitelist.** `cipher` is normalized against
+  `none|caesar|morse|binary|atbash` in `addEntry`/`updateEntry`/`importVault`;
+  arbitrary caller-supplied strings are no longer persisted to disk.
+- **Messaging robustness.** All popup `sendMessage` calls go through a wrapper
+  that checks `chrome.runtime.lastError` (no more unchecked-error console noise;
+  a restarting worker degrades to the generic error path).
+- **Context menu positioning** uses `clientX/clientY` (the menu is
+  `position:fixed`; `pageX/Y` drifted in the scrolled tab view).
+- **Error toasts** no longer fall back to success copy ("Entry updated" shown
+  as an error); new `errActionFailed` key. Copying a username announces the
+  auto-clear instead of "URL copied". Reveal-toggle state resets when the
+  modal reopens.
+- **i18n:** +3 keys (`errActionFailed`, `errExpiryPast`, `editLockedHint`) in
+  all 7 locales (169 keys, in parity).
+
+---
+
 # v3.0.0 — Multi-type vault (links, notes, passwords)
 
 Spec: `docs/superpowers/specs/2026-06-09-v3-multi-type-vault-design.md`.

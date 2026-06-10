@@ -290,6 +290,51 @@ async function run() {
   assert(lockedHasActions === 0, 'TIMELOCK', 'Time-locked row exposes no open/copy actions');
   await shot('v2-04-timelock');
 
+  // ---- 4b) Editing a time-locked entry must NOT wipe its content ----
+  // Regression: the edit modal opens empty for a locked stub; saving it used to
+  // overwrite title/body/tags with the empty form. Now content fields are
+  // disabled and only the policy dates/limits are sent.
+  console.log('[4b] Locked-entry edit preserves content...');
+  await page.locator('.link-item.locked').first().click({ button: 'right' });
+  await page.waitForSelector('#context-menu:not(.hidden)', { timeout: 3000 });
+  await page.click('#context-menu [data-action="edit"]');
+  await page.waitForSelector('#add-form-modal:not(.hidden)', { timeout: 3000 });
+  const urlDisabled = await page.$eval('#link-url', el => el.disabled);
+  const titleDisabled = await page.$eval('#link-title', el => el.disabled);
+  assert(urlDisabled && titleDisabled, 'LOCKEDIT', 'Content fields are disabled while time-locked');
+  // Policy-only save (nothing changed) -> must stay locked, nothing wiped.
+  await page.click('#add-link-form button[type="submit"]');
+  await page.waitForFunction(() => document.getElementById('add-form-modal').classList.contains('hidden'), { timeout: 3000 });
+  await sleep(300);
+  const stillLocked = await page.$$eval('.link-item', els => els.some(e => /Locked until/i.test(e.textContent)));
+  assert(stillLocked, 'LOCKEDIT', 'Entry stays locked after a policy-only save');
+  // Clear the unlock date -> the entry unlocks with its original content intact.
+  await page.locator('.link-item.locked').first().click({ button: 'right' });
+  await page.waitForSelector('#context-menu:not(.hidden)', { timeout: 3000 });
+  await page.click('#context-menu [data-action="edit"]');
+  await page.waitForSelector('#add-form-modal:not(.hidden)', { timeout: 3000 });
+  await page.$eval('#link-unlockat', el => { el.value = ''; });
+  await page.click('#add-link-form button[type="submit"]');
+  await page.waitForFunction(
+    () => [...document.querySelectorAll('.link-item-title')].some(e => e.textContent.trim() === 'FutureDoc'),
+    { timeout: 5000 }
+  );
+  assert(true, 'LOCKEDIT', 'Unlocked entry kept its original title (content not wiped)');
+  // The stored URL must also have survived (edit form prefills it).
+  await page.locator('.link-item', { hasText: 'FutureDoc' }).first().click({ button: 'right' });
+  await page.waitForSelector('#context-menu:not(.hidden)', { timeout: 3000 });
+  await page.click('#context-menu [data-action="edit"]');
+  await page.waitForSelector('#add-form-modal:not(.hidden)', { timeout: 3000 });
+  const fdUrl = await page.$eval('#link-url', el => el.value);
+  assert(fdUrl === 'https://example.com/future', 'LOCKEDIT', `URL intact after locked edit (${fdUrl})`);
+  // Re-lock it so the downstream decoy sections see the original state.
+  await page.$eval('#link-unlockat', el => { el.value = '2031-01-01'; });
+  await page.click('#add-link-form button[type="submit"]');
+  await page.waitForFunction(() => document.getElementById('add-form-modal').classList.contains('hidden'), { timeout: 3000 });
+  await sleep(300);
+  assert(await page.$$eval('.link-item', els => els.some(e => /Locked until/i.test(e.textContent))),
+    'LOCKEDIT', 'Entry re-locked for the remaining sections');
+
   // ---- 5) Self-destruct (maxOpens = 1) ----
   console.log('[5] Self-destruct (maxOpens)...');
   await addLink({ url: 'https://example.com/burn', title: 'BurnAfter', maxopens: 1 });

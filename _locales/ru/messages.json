@@ -623,5 +623,17 @@
   },
   "strength4": {
     "message": "Очень надёжный"
+  },
+  "errActionFailed": {
+    "message": "Не удалось выполнить действие",
+    "description": "Generic error toast when a vault operation fails without a specific message."
+  },
+  "errExpiryPast": {
+    "message": "Дата истечения должна быть в будущем",
+    "description": "Validation error when the chosen expiry date is not in the future."
+  },
+  "editLockedHint": {
+    "message": "Запись заблокирована по времени: можно изменить только даты и лимиты",
+    "description": "Info toast when editing a time-locked entry (content fields disabled)."
   }
 }

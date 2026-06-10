@@ -17,6 +17,7 @@ import {
   initEntryForm,
   setFormType,
   setTypeSelectorDisabled,
+  setContentFieldsDisabled,
   getFormType,
   readForm,
   fillForm
@@ -33,9 +34,25 @@ let filteredLinks = [];      // current view (search/type/tag-filtered)
 let selectedLinkId = null;   // numeric id of selected entry
 let contextMenuLinkId = null;// numeric id targeted by the context menu
 let editingLinkId = null;    // numeric id when the modal is in edit mode (null = add mode)
+let editingLockedEntry = false; // modal is editing a time-locked stub (policy fields only)
 let clipboardTimer = null;   // 30s clipboard auto-clear timer
+let clipboardDirty = false;  // we put something on the clipboard that still needs clearing
 let activeTypeFilter = '';   // '' = all | 'link' | 'note' | 'password'
 let activeTag = null;        // selected tag chip (single-select) or null
+
+// Thin wrapper over chrome.runtime.sendMessage that absorbs the error cases
+// (service worker restarting, lastError) into a single `undefined` response so
+// every callback can use the same `!response` guard without console noise.
+function sendMessage(message, callback) {
+  const cb = typeof callback === 'function' ? callback : () => {};
+  try {
+    chrome.runtime.sendMessage(message, (response) => {
+      cb(chrome.runtime.lastError ? undefined : response);
+    });
+  } catch {
+    cb(undefined);
+  }
+}
 
 function entryType(entry) {
   return entry && (entry.type === 'note' || entry.type === 'password') ? entry.type : 'link';
@@ -311,7 +328,7 @@ function setupEventListeners() {
 // ===================================
 
 function loadVaultState() {
-  chrome.runtime.sendMessage({ action: 'getState' }, (response) => {
+  sendMessage({ action: 'getState' }, (response) => {
     if (!response || !response.success) {
       showLockedScreen();
       return;
@@ -415,7 +432,7 @@ function handleUnlock(e) {
     return;
   }
 
-  chrome.runtime.sendMessage({ action: 'unlock', password }, (response) => {
+  sendMessage({ action: 'unlock', password }, (response) => {
     if (response && response.success) {
       vaultData = normalizeLinks(response.links);
       showUnlockedScreen();
@@ -432,7 +449,7 @@ function handleUnlock(e) {
 }
 
 function lockVault() {
-  chrome.runtime.sendMessage({ action: 'lock' }, () => {
+  sendMessage({ action: 'lock' }, () => {
     vaultData = [];
     filteredLinks = [];
     selectedLinkId = null;
@@ -466,7 +483,12 @@ function handleHeaderMenuClick(e) {
   const which = item.dataset.menu;
   closeHeaderMenu();
   if (which === 'import') {
-    openImportDialog();
+    openImportDialog({
+      onAdded: () => {
+        refreshLinks();
+        showToast(t('toastImported', 'Link added to your vault'), 'success');
+      }
+    });
   } else if (which === 'export') {
     openExportModal();
   } else if (which === 'import-backup') {
@@ -538,7 +560,7 @@ function handleExportBackup(e) {
     exportError.classList.remove('hidden');
     return;
   }
-  chrome.runtime.sendMessage({ action: 'exportVault', passphrase: p1 }, (response) => {
+  sendMessage({ action: 'exportVault', passphrase: p1 }, (response) => {
     if (response && response.success && response.backup) {
       downloadTextFile(response.backup, backupFilename());
       closeExportModal();
@@ -557,7 +579,7 @@ function handleImportBackup(e) {
   const pass = importPass.value;
   if (!file || !pass) return;
   file.text().then((text) => {
-    chrome.runtime.sendMessage({ action: 'importVault', text, passphrase: pass }, (response) => {
+    sendMessage({ action: 'importVault', text, passphrase: pass }, (response) => {
       if (response && response.success) {
         closeImportBackupModal();
         showToast(t('toastRestored', 'Restored {n} links').replace('{n}', String(response.imported || 0)), 'success');
@@ -1113,8 +1135,10 @@ function showContextMenu(e, id) {
 
   const menuWidth = 200;
   const menuHeight = 300;
-  let left = e.pageX;
-  let top = e.pageY;
+  // The menu is position:fixed, so viewport coordinates (clientX/Y) are the
+  // right frame of reference; pageX/Y drifts once the tab view scrolls.
+  let left = e.clientX;
+  let top = e.clientY;
 
   if (left + menuWidth > window.innerWidth) left = window.innerWidth - menuWidth - 10;
   if (top + menuHeight > window.innerHeight) top = window.innerHeight - menuHeight - 10;
@@ -1197,33 +1221,53 @@ function inputToEpoch(value) {
   return Number.isFinite(ms) ? ms : null;
 }
 
+// "Expires on <day>" means the entry is still valid THROUGH that day, so the
+// expiry timestamp is the end of the selected day (unlockAt stays start-of-day:
+// "locked until <day>" naturally unlocks when that day begins).
+function inputToEpochEndOfDay(value) {
+  if (!value) return null;
+  const ms = new Date(value + 'T23:59:59.999').getTime();
+  return Number.isFinite(ms) ? ms : null;
+}
+
 function openLinkForm(link = null) {
   editingLinkId = link ? link.id : null;
+  editingLockedEntry = !!(link && isLocked(link));
   modalTitle.textContent = link
     ? t('modalEditTitle', 'Edit entry')
     : t('modalAddTitle', 'New entry');
 
   // fillForm also sets the type-specific field visibility (setFormType).
-  fillForm(link && !isLocked(link) ? link : null);
+  fillForm(link && !editingLockedEntry ? link : null);
   // An entry's type is immutable once created.
   setTypeSelectorDisabled(!!link);
-  if (link && isLocked(link)) {
-    // Locked stub being edited: keep its type but no content to prefill.
+  if (editingLockedEntry) {
+    // Locked stub being edited: its content is unavailable (and must never be
+    // overwritten with the empty form), so only the policy fields are editable.
     setFormType(entryType(link));
   }
+  setContentFieldsDisabled(editingLockedEntry);
   linkExpiryInput.value = link ? dateToInput(link.expiresAt) : '';
   linkMaxOpensInput.value = link && link.maxOpens != null ? String(link.maxOpens) : '';
   linkUnlockAtInput.value = link ? dateToInput(link.unlockAt) : '';
 
   clearUrlError();
   addFormModal.classList.remove('hidden');
-  if (getFormType() === 'note') linkTitleInput.focus();
-  else linkUrlInput.focus();
+  if (editingLockedEntry) {
+    showToast(t('editLockedHint', 'Time-locked entry: only dates and limits can be edited'), 'info');
+    linkUnlockAtInput.focus();
+  } else if (getFormType() === 'note') {
+    linkTitleInput.focus();
+  } else {
+    linkUrlInput.focus();
+  }
 }
 
 function closeModal() {
   addFormModal.classList.add('hidden');
   editingLinkId = null;
+  editingLockedEntry = false;
+  setContentFieldsDisabled(false);
   clearUrlError();
 }
 
@@ -1295,7 +1339,7 @@ function collectExtraFields() {
   const maxOpensRaw = linkMaxOpensInput.value.trim();
   const maxOpens = maxOpensRaw ? Math.max(1, parseInt(maxOpensRaw, 10)) : null;
   return {
-    expiresAt: inputToEpoch(linkExpiryInput.value),
+    expiresAt: inputToEpochEndOfDay(linkExpiryInput.value),
     maxOpens: Number.isFinite(maxOpens) ? maxOpens : null,
     unlockAt: inputToEpoch(linkUnlockAtInput.value)
   };
@@ -1303,6 +1347,20 @@ function collectExtraFields() {
 
 function handleSaveLink(e) {
   e.preventDefault();
+
+  const extra = collectExtraFields();
+  // A past expiry would silently hard-delete the entry on the next refresh.
+  if (extra.expiresAt != null && extra.expiresAt <= Date.now()) {
+    showToast(t('errExpiryPast', 'The expiry date must be in the future'), 'error');
+    return;
+  }
+
+  // Time-locked stub: the content fields are empty/disabled, so sending them
+  // would wipe the stored content. Only the policy fields may change.
+  if (editingLinkId != null && editingLockedEntry) {
+    saveEntryUpdates(editingLinkId, extra);
+    return;
+  }
 
   const data = readForm();
 
@@ -1332,31 +1390,14 @@ function handleSaveLink(e) {
     }
   }
 
-  const extra = collectExtraFields();
   const entry = { ...data, ...extra };
 
   if (editingLinkId != null) {
-    const id = editingLinkId;
     // Type is immutable: don't send it on update.
     const { type: _omit, ...updates } = entry;
-    chrome.runtime.sendMessage(
-      { action: 'updateEntry', id, updates },
-      (response) => {
-        const rec = response && (response.entry || response.link);
-        if (response && response.success && rec) {
-          const updated = { ...rec, id: Number(rec.id) };
-          const index = vaultData.findIndex(l => l.id === id);
-          if (index > -1) vaultData[index] = updated;
-          applyFilterAndRender();
-          closeModal();
-          showToast(t('toastUpdated', 'Entry updated'), 'success');
-        } else {
-          showToast((response && response.error) || t('toastUpdated', 'Entry updated'), 'error');
-        }
-      }
-    );
+    saveEntryUpdates(editingLinkId, updates);
   } else {
-    chrome.runtime.sendMessage(
+    sendMessage(
       { action: 'addEntry', entry },
       (response) => {
         const rec = response && (response.entry || response.link);
@@ -1367,11 +1408,30 @@ function handleSaveLink(e) {
           closeModal();
           showToast(t('toastAdded', 'Entry added'), 'success');
         } else {
-          showToast((response && response.error) || t('toastAdded', 'Entry added'), 'error');
+          showToast((response && response.error) || t('errActionFailed', 'The action could not be completed'), 'error');
         }
       }
     );
   }
+}
+
+function saveEntryUpdates(id, updates) {
+  sendMessage(
+    { action: 'updateEntry', id, updates },
+    (response) => {
+      const rec = response && (response.entry || response.link);
+      if (response && response.success && rec) {
+        const updated = { ...rec, id: Number(rec.id) };
+        const index = vaultData.findIndex(l => l.id === id);
+        if (index > -1) vaultData[index] = updated;
+        applyFilterAndRender();
+        closeModal();
+        showToast(t('toastUpdated', 'Entry updated'), 'success');
+      } else {
+        showToast((response && response.error) || t('errActionFailed', 'The action could not be completed'), 'error');
+      }
+    }
+  );
 }
 
 // ===================================
@@ -1395,7 +1455,7 @@ function isHttpUrl(url) {
 // last allowed open). We open the returned url in a real browser tab.
 function openLink(link, background = false) {
   if (!link || isLocked(link)) return;
-  chrome.runtime.sendMessage({ action: 'openLink', id: link.id }, (response) => {
+  sendMessage({ action: 'openLink', id: link.id }, (response) => {
     if (response && response.success && response.url) {
       if (!isHttpUrl(response.url)) {
         showToast(t('toastUrlInvalid', 'Invalid URL'), 'error');
@@ -1416,7 +1476,7 @@ function openLink(link, background = false) {
 
 function refreshLinks() {
   const query = searchInput.value.trim();
-  chrome.runtime.sendMessage({ action: 'getLinks', query: query || undefined }, (response) => {
+  sendMessage({ action: 'getLinks', query: query || undefined }, (response) => {
     if (response && response.success) {
       vaultData = normalizeLinks(response.links);
       applyFilterAndRender();
@@ -1456,7 +1516,7 @@ function copyMain(link) {
 
 function copyUsername(link) {
   if (!link || isLocked(link) || !link.username) return;
-  copyToClipboard(link.username, t('toastCopied', 'URL copied to clipboard'));
+  copyToClipboard(link.username, t('copiedAutoClear', 'Copied — clipboard clears in 30 s'));
 }
 
 function copyToClipboard(text, message) {
@@ -1483,11 +1543,20 @@ function fallbackCopyToClipboard(text) {
 }
 
 function scheduleClipboardClear() {
+  clipboardDirty = true;
   if (clipboardTimer) clearTimeout(clipboardTimer);
   clipboardTimer = setTimeout(clearClipboard, 30000);
 }
 
+// Only wipes the clipboard when WE put something there that is still pending
+// a clear — closing the popup must never destroy unrelated user clipboard data.
 function clearClipboard() {
+  if (!clipboardDirty) return;
+  clipboardDirty = false;
+  if (clipboardTimer) {
+    clearTimeout(clipboardTimer);
+    clipboardTimer = null;
+  }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText('').catch(() => {});
   }
@@ -1505,7 +1574,7 @@ function cycleCipher(link) {
 }
 
 function updateLinkCipher(link, newCipher) {
-  chrome.runtime.sendMessage(
+  sendMessage(
     { action: 'updateLink', id: link.id, updates: { cipher: newCipher } },
     (response) => {
       if (response && response.success && response.link) {
@@ -1520,7 +1589,7 @@ function updateLinkCipher(link, newCipher) {
           'success'
         );
       } else {
-        showToast((response && response.error) || t('toastDecryptError', 'Could not decrypt'), 'error');
+        showToast((response && response.error) || t('errActionFailed', 'The action could not be completed'), 'error');
       }
     }
   );
@@ -1536,14 +1605,14 @@ function confirmDeleteLink(link) {
 }
 
 function deleteLink(link) {
-  chrome.runtime.sendMessage({ action: 'deleteLink', id: link.id }, (response) => {
+  sendMessage({ action: 'deleteLink', id: link.id }, (response) => {
     if (response && response.success) {
       vaultData = vaultData.filter(l => l.id !== link.id);
       if (selectedLinkId === link.id) selectedLinkId = null;
       applyFilterAndRender();
       showToast(t('toastDeleted', 'Link deleted'), 'success');
     } else {
-      showToast((response && response.error) || t('toastDeleted', 'Link deleted'), 'error');
+      showToast((response && response.error) || t('errActionFailed', 'The action could not be completed'), 'error');
     }
   });
 }
@@ -1642,7 +1711,7 @@ function handleSetDecoy(e) {
 
   const decoyLinks = collectDecoyLinks();
 
-  chrome.runtime.sendMessage(
+  sendMessage(
     { action: 'setDecoyPassword', currentPassword: current, decoyPassword: next, decoyLinks },
     (response) => {
       if (response && response.success) {

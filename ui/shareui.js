@@ -462,8 +462,10 @@ export function openShareDialog(link) {
 /**
  * Open the "Open a shared link" dialog: decode a CF1 token with a passphrase,
  * preview the link, then add it to the vault or open it.
+ * @param {{onAdded?: (entry: Object) => void}} [options] - onAdded fires after
+ *   the worker confirms the entry was stored, so the caller can refresh its list.
  */
-export function openImportDialog() {
+export function openImportDialog(options = {}) {
   const { dialog, close } = buildOverlay(t('importTitle', 'Open a shared link'));
 
   // --- Token textarea ---
@@ -583,6 +585,8 @@ export function openImportDialog() {
     if (decoded.type === 'password' && decoded.url && !isHttpUrl(decoded.url)) {
       decoded.url = '';
     }
+    errorLine.textContent = '';
+    addBtn.disabled = true;
     try {
       chrome.runtime.sendMessage({
         action: 'addEntry',
@@ -594,11 +598,27 @@ export function openImportDialog() {
           username: decoded.username,
           cipher: decoded.cipher || 'none'
         }
+      }, (response) => {
+        addBtn.disabled = false;
+        const failed = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError) ||
+          !response || !response.success;
+        if (failed) {
+          // Keep the dialog open so the failure is visible (e.g. the vault
+          // auto-locked, or the shared entry is invalid).
+          errorLine.textContent = (response && response.error) ||
+            t('errActionFailed', 'The action could not be completed');
+          return;
+        }
+        if (typeof options.onAdded === 'function') {
+          options.onAdded(response.entry || response.link || null);
+        }
+        close();
       });
     } catch (_err) {
-      // Messaging may be unavailable outside the extension context; ignore.
+      // Messaging unavailable outside the extension context.
+      addBtn.disabled = false;
+      errorLine.textContent = t('errActionFailed', 'The action could not be completed');
     }
-    close();
   }
 
   function openLink() {

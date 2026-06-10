@@ -23,6 +23,22 @@ import {
   setAutoLockTimeout
 } from '../vault/index.js';
 
+// Vault initialization gate. On an MV3 cold start the first popup message can
+// arrive while initVault() is still awaiting IndexedDB/storage; without this
+// gate getState could report setupComplete=false for an EXISTING vault (re-
+// triggering onboarding) and unlock could fail with 'Vault not initialized'.
+// A failed init clears the cached promise so the next message retries.
+let readyPromise = null;
+function ensureInitialized() {
+  if (!readyPromise) {
+    readyPromise = initVault().catch((error) => {
+      readyPromise = null;
+      throw error;
+    });
+  }
+  return readyPromise;
+}
+
 // Message listener for popup communication.
 // Handlers reply via sendResponse; the listener returns true to keep the
 // message channel open for the async response.
@@ -34,7 +50,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     sendResponse({ success: false, error: 'Unauthorized sender' });
     return false;
   }
-  handleMessage(message)
+  ensureInitialized()
+    .then(() => handleMessage(message))
     .then(sendResponse)
     .catch((error) => sendResponse({ success: false, error: error.message }));
   return true; // Keep channel open for async response.
@@ -151,14 +168,8 @@ async function handleMessage(message) {
   }
 }
 
-// Initialize the vault on service-worker start.
-async function initialize() {
-  try {
-    await initVault();
-    console.log('Caja Fuerte vault initialized');
-  } catch (error) {
-    console.error('Failed to initialize vault:', error);
-  }
-}
-
-initialize();
+// Kick off initialization on service-worker start; message handlers await the
+// same promise via ensureInitialized().
+ensureInitialized()
+  .then(() => console.log('Caja Fuerte vault initialized'))
+  .catch((error) => console.error('Failed to initialize vault:', error));

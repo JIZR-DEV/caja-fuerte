@@ -630,5 +630,17 @@
   },
   "strength4": {
     "message": "Very strong"
+  },
+  "errActionFailed": {
+    "message": "The action could not be completed",
+    "description": "Generic error toast when a vault operation fails without a specific message."
+  },
+  "errExpiryPast": {
+    "message": "The expiry date must be in the future",
+    "description": "Validation error when the chosen expiry date is not in the future."
+  },
+  "editLockedHint": {
+    "message": "Time-locked entry: only dates and limits can be edited",
+    "description": "Info toast when editing a time-locked entry (content fields disabled)."
   }
 }
